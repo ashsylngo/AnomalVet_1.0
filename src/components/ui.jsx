@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { t } from '../strings/en'
+import { fmtTime, agoText } from '../lib/time'
 const P = {
   camera: <><path d="M4 8h3l2-3h6l2 3h3v11H4z" /><circle cx="12" cy="13" r="3.5" /></>,
   cameraOff: <><path d="M4 8h3l2-3h6l2 3h3v11H4z" /><circle cx="12" cy="13" r="3.5" /><path d="M3 3l18 18" /></>,
@@ -9,7 +10,12 @@ const P = {
   home: <path d="M3 11l9-8 9 8v10H3z" />,
   cages: <><rect x="3" y="3" width="7" height="7" /><rect x="14" y="3" width="7" height="7" /><rect x="3" y="14" width="7" height="7" /><rect x="14" y="14" width="7" height="7" /></>,
   report: <><path d="M6 3h9l4 4v14H6z" /><path d="M9 12h7M9 16h7" /></>,
-  vet: <path d="M10 4h4v6h6v4h-6v6h-4v-6H4v-4h6z" />,
+  care: <path d="M10 4h4v6h6v4h-6v6h-4v-6H4v-4h6z" />,
+  clients: <><circle cx="9" cy="8" r="3.5" /><path d="M2.5 20c0-4 3-6 6.5-6s6.5 2 6.5 6" /><path d="M16 5a3.5 3.5 0 010 7M18 14c2.5.6 3.5 2.6 3.5 6" /></>,
+  inventory: <><path d="M3 8l9-5 9 5v10l-9 5-9-5z" /><path d="M3 8l9 5 9-5M12 13v10" /></>,
+  profile: <><rect x="3" y="4" width="18" height="16" rx="2" /><circle cx="9" cy="11" r="2.5" /><path d="M5 17c.5-2 2-3 4-3s3.5 1 4 3M15 9h4M15 13h4" /></>,
+  chat: <path d="M4 5h16v11H9l-5 4z" />,
+  swap: <path d="M4 8h14l-3-3M20 16H6l3 3" />,
   tools: <><circle cx="12" cy="12" r="3" /><path d="M12 2v3M12 19v3M2 12h3M19 12h3" /></>,
   clock: <><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></>,
   off: <><circle cx="12" cy="12" r="9" /><path d="M5 5l14 14" /></>,
@@ -42,6 +48,8 @@ export function Drawer({ title, onClose, children }) {
   useEffect(() => { const k = (e) => e.key === 'Escape' && onClose(); window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k) }, [onClose])
   return <aside className="drawer" role="dialog" aria-label={title}><div className="flex" style={{ justifyContent: 'space-between' }}><h2>{title}</h2><button className="btn" onClick={onClose}>{t.close}</button></div>{children}</aside>
 }
+export const LastFeeding = ({ f, now }) => !f ? <b>{t.home.feedNone}</b> : <><span className="fd">{t.home.feedStart} {fmtTime(Date.parse(f.started_at))}</span><span className="fd">{f.ended_at ? `${t.home.feedEnd} ${fmtTime(Date.parse(f.ended_at))}` : t.home.feedBusy}</span><span className="cap">{agoText((now - Date.parse(f.ended_at || f.started_at)) / 1000)}</span></>
+export const Banner = () => <div className="banner" role="note">{t.banner}</div>
 export const Spinner = () => <div className="center" role="status"><div className="spin" />{t.loading}</div>
 export const EmptyState = ({ text }) => <div className="center">{text}</div>
 export const ErrorState = ({ retry }) => <div className="center" role="alert"><Icon n="alert" size={32} />{t.err}<button className="btn primary" onClick={retry}>{t.retry}</button></div>
