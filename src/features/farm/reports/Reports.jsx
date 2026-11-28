@@ -5,7 +5,8 @@ import { useStore, actions } from '../../../lib/data'
 import { useNow, isNight, fmtDT } from '../../../lib/time'
 import { cageView } from '../../../lib/status'
 import { compose, readingsText } from '../../../lib/report'
-import { CameraPlaceholder, Modal, Icon } from '../../../components/ui'
+import { CameraPanel, Modal, EmptyState } from '../../../components/ui'
+import { Icon } from '../../../components/icons'
 
 export default function Reports() {
   const s = useStore(), now = useNow(), loc = useLocation(), st = loc.state || {}
@@ -30,20 +31,20 @@ export default function Reports() {
         <div className="field"><label htmlFor="rd">{t.report.details}</label><textarea id="rd" rows={4} placeholder={t.report.detailsHint} value={f.details} onChange={(e) => set('details', e.target.value)} /></div>
         <div className="field"><label htmlFor="rv">{t.report.vet}</label><select id="rv" value={f.vet} onChange={(e) => set('vet', e.target.value)}>{s.vets.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</select></div>
         <label className="check"><input type="checkbox" checked={f.attach} onChange={(e) => set('attach', e.target.checked)} />{t.report.attach}</label>
-        <div className={f.attach ? '' : 'dim'}><CameraPlaceholder size="md" /></div>
+        <div className={f.attach ? '' : 'dim'}><CameraPanel size="md" /></div>
       </div>
       <div className="stack">
         <div className="card"><h2>{t.report.preview}</h2><pre className="prev">{body}</pre>
           <p><button className="btn primary" onClick={() => setConfirm(true)}>{t.report.send}</button></p></div>
-        {lr && <div className="card" role="status"><h2>{t.report.delivery} <span className="chip normal" style={{ color: 'var(--ink-soft)', background: '#fff' }}>{t.report.sim}</span></h2>
-          <ul className="list">{steps.map((k, i) => <li className="li" key={k}><span><Icon n={i <= at ? 'check' : 'clock'} size={16} /> {t.report[k]}</span><span className="cap">{t.report.sim}</span></li>)}</ul></div>}
+        {lr && <div className="card" role="status"><h2>{t.report.delivery}</h2>
+          <ul className="list">{steps.map((k, i) => <li className="li" key={k}><span className="ico-text"><Icon n={i <= at ? 'check' : 'clock'} size={16} /> {t.report[k]}</span></li>)}</ul></div>}
       </div></div>
     <div className="card"><h2>{t.report.sentList}</h2>
-      {s.reports.length === 0 ? <p>{t.report.empty}</p> : <ul className="list">{s.reports.map((r) => <li key={r.id}><button className="btn li" style={{ width: '100%', justifyContent: 'space-between', textAlign: 'left', color: 'var(--ink)', borderColor: 'var(--line)' }} onClick={() => setView(r)}>
+      {s.reports.length === 0 ? <EmptyState icon="report" text={t.report.empty} /> : <ul className="list">{s.reports.map((r) => <li key={r.id}><button className="btn li rowbtn" onClick={() => setView(r)}>
         <span>{fmtDT(Date.parse(r.created_at))} · {s.cages.find((c) => c.id === r.cage_id).name} · {t.report[r.severity]}<br /><span className="cap">{r.sign_ids.map((i) => s.signs.find((x) => x.id === i).label).join(', ')}</span></span>
-        <span className="cap">{t.report[r.status]} · {t.report.sim}</span></button></li>)}</ul>}</div>
-    {confirm && <Modal title={t.report.confirmTitle} onClose={() => setConfirm(false)}><p><b>{t.report.to}:</b> {vet.name}<br /><b>{t.report.sev}:</b> {f.sev === 'urgent' ? t.report.urgent : t.report.routine} · {t.report.sim}</p><pre className="prev">{body}</pre>
+        <span className="cap">{t.report[r.status]}</span></button></li>)}</ul>}</div>
+    {confirm && <Modal title={t.report.confirmTitle} onClose={() => setConfirm(false)}><p><b>{t.report.to}:</b> {vet.name}<br /><b>{t.report.sev}:</b> {f.sev === 'urgent' ? t.report.urgent : t.report.routine}</p><pre className="prev">{body}</pre>
       <div className="flex" style={{ marginTop: 12 }}><button className="btn primary" onClick={send}>{t.report.confirm}</button><button className="btn" onClick={() => setConfirm(false)}>{t.cancel}</button></div></Modal>}
-    {view && <Modal title={t.report.sentList} onClose={() => setView(null)}><pre className="prev">{view.body}</pre><p className="cap">{t.report[view.status]} · {t.report.sim}</p><button className="btn" onClick={() => setView(null)}>{t.close}</button></Modal>}
+    {view && <Modal title={t.report.sentList} onClose={() => setView(null)}><pre className="prev">{view.body}</pre><p className="cap">{t.report[view.status]}</p><button className="btn" onClick={() => setView(null)}>{t.close}</button></Modal>}
   </>
 }

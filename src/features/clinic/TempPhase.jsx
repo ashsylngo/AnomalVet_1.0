@@ -1,6 +1,6 @@
 import { t } from '../../strings/en'
 import { EmptyState } from '../../components/ui'
-// TEMP-PHASE: stand-in for a Clinic screen. Each tab replaces this in the phase named in strings (temp.phase).
+// TEMP-PHASE: stand-in for a Clinic screen, replaced when the tab is built (Clients, Inventory, Reports, Vet Profile in Phase 4, Chat in Phase 5). Visible text stays neutral.
 export default function TempPhase({ tab }) {
-  return <div className="card"><span className="tag">{t.temp.label}</span><h1>{t.nav.clinic[tab]}</h1><EmptyState text={t.temp.msg(t.nav.clinic[tab], t.temp.phase[tab])} /></div>
+  return <div className="card"><h1>{t.nav.clinic[tab]}</h1><EmptyState icon="clock" text={t.temp.msg} /></div>
 }

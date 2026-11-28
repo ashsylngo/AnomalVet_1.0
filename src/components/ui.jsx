@@ -1,43 +1,55 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { t } from '../strings/en'
 import { fmtTime, agoText } from '../lib/time'
-const P = {
-  camera: <><path d="M4 8h3l2-3h6l2 3h3v11H4z" /><circle cx="12" cy="13" r="3.5" /></>,
-  cameraOff: <><path d="M4 8h3l2-3h6l2 3h3v11H4z" /><circle cx="12" cy="13" r="3.5" /><path d="M3 3l18 18" /></>,
-  check: <><circle cx="12" cy="12" r="9" /><path d="M8 12l3 3 5-6" /></>,
-  eye: <><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z" /><circle cx="12" cy="12" r="3" /></>,
-  alert: <><path d="M12 3l10 18H2z" /><path d="M12 10v5M12 18v.5" /></>,
-  home: <path d="M3 11l9-8 9 8v10H3z" />,
-  cages: <><rect x="3" y="3" width="7" height="7" /><rect x="14" y="3" width="7" height="7" /><rect x="3" y="14" width="7" height="7" /><rect x="14" y="14" width="7" height="7" /></>,
-  report: <><path d="M6 3h9l4 4v14H6z" /><path d="M9 12h7M9 16h7" /></>,
-  care: <path d="M10 4h4v6h6v4h-6v6h-4v-6H4v-4h6z" />,
-  clients: <><circle cx="9" cy="8" r="3.5" /><path d="M2.5 20c0-4 3-6 6.5-6s6.5 2 6.5 6" /><path d="M16 5a3.5 3.5 0 010 7M18 14c2.5.6 3.5 2.6 3.5 6" /></>,
-  inventory: <><path d="M3 8l9-5 9 5v10l-9 5-9-5z" /><path d="M3 8l9 5 9-5M12 13v10" /></>,
-  profile: <><rect x="3" y="4" width="18" height="16" rx="2" /><circle cx="9" cy="11" r="2.5" /><path d="M5 17c.5-2 2-3 4-3s3.5 1 4 3M15 9h4M15 13h4" /></>,
-  chat: <path d="M4 5h16v11H9l-5 4z" />,
-  swap: <path d="M4 8h14l-3-3M20 16H6l3 3" />,
-  tools: <><circle cx="12" cy="12" r="3" /><path d="M12 2v3M12 19v3M2 12h3M19 12h3" /></>,
-  clock: <><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></>,
-  off: <><circle cx="12" cy="12" r="9" /><path d="M5 5l14 14" /></>,
-  live: <circle cx="12" cy="12" r="5" />,
-}
-export const Icon = ({ n, size = 20 }) => <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{P[n]}</svg>
+import { Icon } from './icons'
+
 const TI = { normal: 'check', watch: 'eye', alert: 'alert' }, FI = { live: 'live', stale: 'clock', offline: 'off' }
 export const StatusBadge = ({ tier }) => <span className={`chip ${tier}`}><Icon n={TI[tier]} size={16} />{t.tier[tier]}</span>
 export const FreshBadge = ({ state }) => <span className={`chip ${state}`}><Icon n={FI[state]} size={16} />{t.fresh[state]}</span>
+
+// AnomalVet logo, used as supplied. kind: 'logo' or 'mark'.
 export function Logo({ kind }) {
   const [bad, setBad] = useState(false)
-  if (bad) return <span className="wordmark">{t.app} <small>TEMP</small></span> /* TEMP wordmark: logo file missing */
+  if (bad) return <span className="wordmark">{t.app}</span> /* TEMP wordmark: logo file missing */
   return <img src={`${import.meta.env.BASE_URL}brand/${kind === 'logo' ? 'anomalvet-logo.png' : 'anomalvet-mark.png'}`} alt={t.app} onError={() => setBad(true)} />
 }
-export function CameraPlaceholder({ cage, ok = true, size = 'lg' }) {
-  if (size === 'sm') return <div className="cam sm" role="img" aria-label={ok ? t.cam.small : t.cam.none}><Icon n={ok ? 'camera' : 'cameraOff'} size={28} /></div>
+export const initials = (n) => n.split(/\s+/).filter((w) => /^[A-Za-z]/.test(w)).slice(0, 2).map((w) => w[0].toUpperCase()).join('')
+// Logo of a fictional account. A missing file falls back to an initials avatar.
+export function Avatar({ src, name, size = 40 }) {
+  const [bad, setBad] = useState(false), st = { width: size, height: size, fontSize: Math.round(size * 0.38) }
+  return src && !bad
+    ? <img className="avatar" style={st} src={`${import.meta.env.BASE_URL}media/logos/${src}`} alt={t.account.logo(name)} width={size} height={size} onError={() => setBad(true)} />
+    : <span className="avatar init" style={st} role="img" aria-label={t.account.logo(name)}>{initials(name)}</span>
+}
+export const GearButton = ({ onClick, className = '' }) => import.meta.env.VITE_DEMO_TOOLS === 'false' ? null
+  : <button className={`gear ${className}`} onClick={onClick} aria-label={t.gear.open} title={t.gear.title}><Icon n="gear" size={20} /></button>
+
+export function AccountMenu({ account, onSignOut }) {
+  const [open, setOpen] = useState(false), ref = useRef(null)
+  useEffect(() => {
+    if (!open) return
+    const out = (e) => { if (ref.current && !ref.current.contains(e.target)) setOpen(false) }, k = (e) => e.key === 'Escape' && setOpen(false)
+    document.addEventListener('pointerdown', out); document.addEventListener('keydown', k)
+    return () => { document.removeEventListener('pointerdown', out); document.removeEventListener('keydown', k) }
+  }, [open])
+  return <div className="acct" ref={ref}>
+    <button className="acct-btn" onClick={() => setOpen(!open)} aria-expanded={open} aria-haspopup="true" aria-label={t.account.menu}>
+      <span className="avatar init" style={{ width: 32, height: 32, fontSize: 13 }} aria-hidden="true">{initials(account.display_name)}</span>
+      <span className="acct-name">{account.menu_name}</span><Icon n="down" size={16} /></button>
+    {open && <div className="pop" role="group" aria-label={t.account.menu}>
+      <div className="pop-head"><Avatar src={account.logo} name={account.org_name} size={64} /><div><b>{account.display_name}</b><span className="cap">{t.roles[account.role]}</span></div></div>
+      <button className="btn pop-out" onClick={onSignOut}><Icon n="signout" size={18} />{t.account.signOut}</button></div>}
+  </div>
+}
+
+// Camera panel. Photos arrive in a later phase; until a file exists the panel shows the neutral fallback.
+export function CameraPanel({ cage, ok = true, size = 'lg' }) {
+  if (size === 'sm') return <div className="cam sm" role="img" aria-label={ok ? t.cam.noSnap : t.cam.none}><Icon n={ok ? 'camera' : 'cameraOff'} size={24} /></div>
   const lg = size === 'lg'
-  return <div className={`cam ${size}`} role="img" aria-label={lg ? t.cam.title(cage) : t.cam.snapTitle}>
-    <Icon n={ok ? 'camera' : 'cameraOff'} size={lg ? 56 : 40} />
-    <strong>{lg ? t.cam.title(cage) : t.cam.snapTitle}</strong>
-    <span>{ok ? (lg ? t.cam.lg : t.cam.snap) : t.cam.none}</span>
-    {lg && <span className="state"><Icon n={ok ? 'camera' : 'cameraOff'} size={16} />{ok ? t.cam.online : t.cam.offline}</span>}
+  return <div className={`cam ${size}`} role="img" aria-label={lg ? t.cam.title(cage) : t.cam.noSnap}>
+    <Icon n={ok ? 'camera' : 'cameraOff'} size={lg ? 40 : 28} />
+    <strong>{ok ? t.cam.noSnap : t.cam.none}</strong>
+    {lg && <span className="state"><Icon n={ok ? 'camera' : 'cameraOff'} size={16} />{t.cam.title(cage)} · {ok ? t.cam.online : t.cam.offline}</span>}
   </div>
 }
 export function Modal({ title, onClose, children }) {
@@ -46,10 +58,10 @@ export function Modal({ title, onClose, children }) {
 }
 export function Drawer({ title, onClose, children }) {
   useEffect(() => { const k = (e) => e.key === 'Escape' && onClose(); window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k) }, [onClose])
-  return <aside className="drawer" role="dialog" aria-label={title}><div className="flex" style={{ justifyContent: 'space-between' }}><h2>{title}</h2><button className="btn" onClick={onClose}>{t.close}</button></div>{children}</aside>
+  return <><div className="veil" onClick={onClose} /><aside className="drawer" role="dialog" aria-label={title}><div className="drawer-head"><h2>{title}</h2><button className="btn icon" onClick={onClose} aria-label={t.close}><Icon n="close" size={20} /></button></div>{children}</aside></>
 }
 export const LastFeeding = ({ f, now }) => !f ? <b>{t.home.feedNone}</b> : <><span className="fd">{t.home.feedStart} {fmtTime(Date.parse(f.started_at))}</span><span className="fd">{f.ended_at ? `${t.home.feedEnd} ${fmtTime(Date.parse(f.ended_at))}` : t.home.feedBusy}</span><span className="cap">{agoText((now - Date.parse(f.ended_at || f.started_at)) / 1000)}</span></>
-export const Banner = () => <div className="banner" role="note">{t.banner}</div>
-export const Spinner = () => <div className="center" role="status"><div className="spin" />{t.loading}</div>
-export const EmptyState = ({ text }) => <div className="center">{text}</div>
-export const ErrorState = ({ retry }) => <div className="center" role="alert"><Icon n="alert" size={32} />{t.err}<button className="btn primary" onClick={retry}>{t.retry}</button></div>
+// Loading: skeleton cards, not a lone spinner.
+export const Skeleton = () => <div className="stack" role="status" aria-label={t.loading}>{[0, 1, 2].map((i) => <div className="card skel" key={i}><i /><i /><i /></div>)}</div>
+export const EmptyState = ({ text, icon = 'cages', action }) => <div className="center"><Icon n={icon} size={32} /><p>{text}</p>{action}</div>
+export const ErrorState = ({ retry }) => <div className="center" role="alert"><Icon n="alert" size={32} /><p>{t.err}</p><button className="btn primary" onClick={retry}>{t.retry}</button></div>

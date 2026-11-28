@@ -9,7 +9,7 @@ const prng = (a) => () => { a |= 0; a = (a + 0x6d2b79f5) | 0; let t = Math.imul(
 const rnd = prng(Date.now())
 const SIGNS = [['not_eating', 'Not eating'], ['low_activity', 'Low activity'], ['isolated', 'Isolated from the group'], ['huddling', 'Huddling'], ['coughing', 'Coughing'], ['limping', 'Limping'], ['skin', 'Skin redness or spots'], ['droppings', 'Unusual droppings'], ['other', 'Other']]
 const CATALOG = [['bruise', 'Bruise (pasa)', 'Violet marks with a dark spot.'], ['wound', 'Wound (sugat)', 'Visible break or mark on the skin.'], ['inactive', 'Inactive', 'Barely moves.'], ['no_eating', 'No eating for 24 hrs', 'No feeding recorded for 24 hours. Shows the last recorded eat times.'], ['coughing', 'Coughing pattern', 'Repeated coughing sounds (from audio).'], ['other', 'Other', 'Free text note.']]
-const TEMPLATE = 'ANOMALVET REPORT ({SEVERITY}) from {FARM}. Cage: {CAGE}. Pig: {PIG}. Observed signs: {SIGNS}. Details: {DETAILS}. Latest camera readings: {READINGS}. Created: {CREATED_AT}. This is an automated demo report, not a diagnosis.'
+const TEMPLATE = 'ANOMALVET REPORT ({SEVERITY}) from {FARM}. Cage: {CAGE}. Pig: {PIG}. Observed signs: {SIGNS}. Details: {DETAILS}. Latest camera readings: {READINGS}. Created: {CREATED_AT}. This report is not a diagnosis.'
 
 // Camera signals only: activity index (movement) and cough events (audio) per 10 minutes. Higher activity by day, lower at night.
 const curve = (ts, r) => {
@@ -42,14 +42,19 @@ export function build(now) {
   }) })
   const A = (id, c, pk, kind, conf, ago, status, note) => ({ id, cage_id: c, pig_id: pk ? `${c}-p${pk}` : null, detected_at: iso(now - ago), kind, confidence_pct: conf, status, note, snapshot: null })
   const anomalies = [
-    A('a1', 'c2', 4, 'inactive', 72, 25 * MIN, 'open', 'Activity below the usual range for this time of day (demo).'),
-    A('a2', 'c1', null, 'inactive', 78, 9 * HR, 'resolved', 'Short drop in activity (demo).'),
-    A('a3', 'c3', 7, 'other', 66, 15 * HR, 'reported', 'Pig standing apart from the group (demo).'),
-    A('a4', 'c1', 2, 'coughing', 58, 48 * HR, 'reported', 'Repeated coughing sounds noted (demo).'),
-    A('a5', 'c2', 9, 'wound', 83, 96 * HR, 'resolved', 'Visible mark on the skin noted (demo).'),
-    A('a6', 'c3', 5, 'bruise', 61, 144 * HR, 'resolved', 'Violet marks noted (demo).'),
+    A('a1', 'c2', 4, 'inactive', 72, 25 * MIN, 'open', 'Activity below the usual range for this time of day.'),
+    A('a2', 'c1', null, 'inactive', 78, 9 * HR, 'resolved', 'Short drop in activity.'),
+    A('a3', 'c3', 7, 'other', 66, 15 * HR, 'reported', 'Pig standing apart from the group.'),
+    A('a4', 'c1', 2, 'coughing', 58, 48 * HR, 'reported', 'Repeated coughing sounds noted.'),
+    A('a5', 'c2', 9, 'wound', 83, 96 * HR, 'resolved', 'Visible mark on the skin noted.'),
+    A('a6', 'c3', 5, 'bruise', 61, 144 * HR, 'resolved', 'Violet marks noted.'),
   ]
-  const farm = { id: 'f1', name: 'Demo Farm', raiser_name: 'Demo Raiser (placeholder)' }
+  const farm = { id: 'f1', name: 'Riverbend Piggery', raiser_name: 'Juan Dela Cruz' }
+  // Two accounts only. Emails are shown in the gear. The sign-in form accepts either email with any non-empty password.
+  const accounts = [
+    { id: 'acc-farm', role: 'farm', email: 'raiser@riverbend.example', display_name: 'Juan Dela Cruz', menu_name: 'Juan Dela Cruz', org_name: 'Riverbend Piggery', farm_id: 'f1', logo: 'farm-riverbend.svg' },
+    { id: 'acc-clinic', role: 'clinic', email: 'clinic@greenleaf.example', display_name: 'Greenleaf Agrivet & Vet Clinic', menu_name: 'Clinic account', org_name: 'Greenleaf Agrivet & Vet Clinic', provider_id: 'p1', logo: 'p1-greenleaf.svg' },
+  ]
   const R = (id, ago, c, pk, sev, sg, details) => {
     const t = now - ago, arr = camera_readings[c], rd = arr[Math.max(0, arr.length - 1 - Math.floor(ago / BUCKET))]
     const pig = pk ? pigs.find((p) => p.id === `${c}-p${pk}`).tag : 'Whole cage'
@@ -58,10 +63,10 @@ export function build(now) {
   }
   const reports = [R('r1', 20 * HR, 'c3', 7, 'routine', ['not_eating'], 'Ate less than usual at the morning feed'), R('r2', 46 * HR, 'c1', 2, 'urgent', ['coughing'], 'Coughing since the morning, keeps apart from others'), R('r3', 94 * HR, 'c2', 9, 'urgent', ['limping'], 'Walks unevenly, slow to stand'), R('r4', 142 * HR, 'c3', null, 'routine', ['huddling'], 'Group huddled together in the corner')]
   return {
-    role: null, farm, settings, cages, pigs, camera_readings, feeding_schedule, feeding_sessions, anomaly_catalog: CATALOG.map(([id, label, description]) => ({ id, label, description })), anomalies, reports, signs: SIGNS.map(([id, label]) => ({ id, label })), template: TEMPLATE,
+    accounts, session: null, farm, settings, cages, pigs, camera_readings, feeding_schedule, feeding_sessions, anomaly_catalog: CATALOG.map(([id, label, description]) => ({ id, label, description })), anomalies, reports, signs: SIGNS.map(([id, label]) => ({ id, label })), template: TEMPLATE,
     // 1.1 content, kept for Care & Supplies and the Reports form until Phase 3 replaces it with providers
-    vets: [{ id: 'v1', name: 'Dr. Demo Vet (placeholder)', clinic_name: 'Demo Veterinary Clinic (placeholder)', address: 'Street address (placeholder)', phone: '0000 000 0000 (placeholder)', hours: 'Mon to Sat, 8:00 AM to 5:00 PM (placeholder)', services: 'Farm animal check-ups, vaccination, consultation (placeholder)', is_placeholder: true }],
-    stores: [{ id: 's1', name: 'Demo Feed and Vet Supply Store (placeholder)', address: 'Street address (placeholder)', phone: '0000 000 0000 (placeholder)', hours: 'Mon to Sat, 7:00 AM to 6:00 PM (placeholder)', carries: 'Feed, supplements, farm supplies (placeholder)', is_placeholder: true }],
+    vets: [{ id: 'v1', name: 'Dr. Elena Reyes', clinic_name: 'Greenleaf Agrivet & Vet Clinic', address: '12 Orchid Street, Barangay Riverside, Riverside City', phone: '0900 000 0000', email: 'hello@greenleaf.example', hours: 'Mon to Sat, 8:00 AM to 5:00 PM', services: 'Farm animal check-ups, herd health visits, consultation by message, feed and supply counter', is_placeholder: true }],
+    stores: [{ id: 's1', name: 'Harvest Feed & Supply', address: '48 Harvest Lane, Barangay Lakeview, Riverside City', phone: '0900 000 0001', email: 'hello@harvestfeed.example', hours: 'Mon to Sat, 7:00 AM to 6:00 PM', carries: 'Starter and grower feed, vitamin and mineral supplements, gloves, disinfectant, farm supplies', is_placeholder: true }],
     scen: {}, ui: { delay: 0, error: false },
   }
 }
@@ -69,12 +74,12 @@ export function build(now) {
 let S
 const subs = new Set()
 const load = () => { try { return JSON.parse(localStorage.getItem(KEY)) } catch { return null } }
-const save = () => { try { localStorage.setItem(KEY, JSON.stringify({ role: S.role, reports: S.reports, anomalies: S.anomalies })) } catch { /* storage blocked: keep running */ } }
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify({ session: S.session, reports: S.reports, anomalies: S.anomalies })) } catch { /* storage blocked: keep running */ } }
 function init() {
   try { localStorage.removeItem(OLD_KEY) } catch { /* ignore */ }
   S = build(Date.now())
   const p = load()
-  if (p && Array.isArray(p.reports) && Array.isArray(p.anomalies)) { S.reports = p.reports; S.anomalies = p.anomalies; if (p.role === 'farm' || p.role === 'clinic') S.role = p.role }
+  if (p && Array.isArray(p.reports) && Array.isArray(p.anomalies)) { S.reports = p.reports; S.anomalies = p.anomalies; if (S.accounts.some((a) => a.id === p.session)) S.session = p.session }
 }
 function emit() { S = { ...S }; save(); subs.forEach((f) => f()) }
 init()
@@ -104,15 +109,18 @@ const cg = (id) => S.cages.find((c) => c.id === id)
 export const subscribe = (f) => { subs.add(f); return () => subs.delete(f) }
 export const useStore = () => useSyncExternalStore(subscribe, () => S)
 export const getState = () => S
+export const me = (s) => s.accounts.find((a) => a.id === s.session) || null
 export const splashSeen = () => { try { return sessionStorage.getItem('anomalvet.splash') === '1' } catch { return false } }
 export const markSplash = () => { try { sessionStorage.setItem('anomalvet.splash', '1') } catch { /* ignore */ } }
 export const setUi = (u) => { S.ui = { ...S.ui, ...u }; emit() }
 export const actions = {
-  setRole(role) { S.role = role; emit() },
+  signIn(email, password) { const a = S.accounts.find((x) => x.email === String(email).trim().toLowerCase()); if (!a || !String(password).length) return null; S.session = a.id; emit(); return a },
+  signInAs(id) { S.session = id; emit() },
+  signOut() { S.session = null; emit() },
   anomaly(id) {
     const pig = S.pigs.filter((p) => p.cage_id === id)[3]
     S.scen[id] = 'alert'
-    S.anomalies.unshift({ id: 'a' + Date.now(), cage_id: id, pig_id: pig.id, detected_at: iso(Date.now()), kind: 'inactive', confidence_pct: 60, status: 'open', note: 'Activity falling below the usual range (demo).', snapshot: null, auto: true })
+    S.anomalies.unshift({ id: 'a' + Date.now(), cage_id: id, pig_id: pig.id, detected_at: iso(Date.now()), kind: 'inactive', confidence_pct: 60, status: 'open', note: 'Activity falling below the usual range.', snapshot: null, auto: true })
     emit()
   },
   normal(id) { delete S.scen[id]; S.anomalies.forEach((a) => { if (a.cage_id === id && a.status === 'open') a.status = 'resolved' }); emit() },
@@ -126,5 +134,5 @@ export const actions = {
     setTimeout(() => { r.status = 'delivered'; emit() }, 2400 + rnd() * 800)
     return id
   },
-  reset() { try { localStorage.removeItem(KEY) } catch { /* ignore */ } S = build(Date.now()); emit() },
+  reset() { try { localStorage.removeItem(KEY) } catch { /* ignore */ } S = build(Date.now()); emit() }, // seeds restored and signed out
 }

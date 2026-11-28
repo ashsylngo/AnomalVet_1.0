@@ -1,77 +1,82 @@
-# CHANGES P1 (anomalvet_P1_2.0)
+# CHANGES P1 (anomalvet_P1_2.0.1)
 
 ## Summary
-- Phase 1 (Foundation) of AnomalVet v2.0, built on `anomalvet_1.1.zip`. `package.json` is now 2.0.0.
-- Data model v2 is camera only: activity index, cough events and feeding sessions. No temperature or humidity anywhere. New settings, an anomaly catalog and storage key `anomalvet.demo.v2` (the old `v1` key is removed on load).
-- Status logic rewritten: worst tier across activity (night-scaled), coughs in the last hour, hours since feeding ended, and open anomalies.
-- New flow: splash, then role chooser, then the Farm shell (Home, Cages, Reports, Care & Supplies) or the Clinic shell (five tabs, each a labeled `TEMP-PHASE` empty state), with a role guard. Three-tier responsive shell: bottom bar below 768 px, icon rail 768 to 1023 px, full sidebar from 1024 px.
-- Fixed from 1.1: the Demo banner was defined but never shown, and the splash timer could reset every second. Both are corrected.
+Phase 1R, the finished-look retrofit. The demo banner and every visible demo, placeholder, simulated and TEMP wording are gone outside the gear panel. A sign-in screen (two accounts, any non-empty password, session stored) replaces the role chooser, an account menu with Sign out replaces the role chip, and the gear replaces the Demo tools button and drawer. The splash is logo only. Seeds and strings use the invented names and safe contact details. Two generated logos and one icon set (Lucide) are added, and the UI quality bar is applied to every existing screen. `package.json` version is 2.0.1. No new features, nothing from Phase 2 or later.
 
 ## Added
-- `src/app/Shell.jsx`: three-tier layout (sidebar, rail, bottom bar), top bar with role chip and clock, Demo banner, loading and error gate.
-- `src/app/Splash.jsx`: splash with the simulated start-up checklist, skippable.
-- `src/app/RoleChooser.jsx`: Pig Farm and Clinic account cards with the demo note.
-- `src/lib/roles.js`: role tabs and landing routes.
-- `src/features/clinic/TempPhase.jsx`: `TEMP-PHASE` empty state used by all five Clinic tabs.
-- `docs/CHANGES_P1.md`: this file (also delivered next to the zip).
+- `src/app/SignIn.jsx`: sign-in screen (Email, Password, Sign in, error "We couldn't find that account.")
+- `src/features/demo/GearPanel.jsx`: gear panel (Accounts, Scenarios built so far, Data states, Reset demo, About this demo)
+- `src/components/icons.jsx`: the one icon set (30 Lucide icons as inline SVG), plus `CATEGORY_ICON` and `ITEM_ICON` maps for later phases
+- `docs/LICENSES.md`: Lucide (ISC) notice, and a note that the logos are original
+- `public/media/logos/farm-riverbend.svg`: generated logo, Riverbend Piggery (Farm account). 402 bytes, shapes only, teal and cream
+- `public/media/logos/p1-greenleaf.svg`: generated logo, Greenleaf Agrivet & Vet Clinic (Clinic account and provider p1). About 420 bytes, shapes only, forest green and cream
 
 ## Changed
-- `package.json`: version 2.0.0. No dependency change.
-- `CLAUDE.md`: replaced by the v2.0 file you supplied. No rule changed in this phase.
-- `PLAN.md`: replaced by the updated v2.0 file (Sections 16, 17, 18, 19, 20, 21, 22).
-- `docs/DEMO_SCRIPT.md`: interim rewrite to match Phase 1 (final version is Phase 6).
-- `src/app/App.jsx`: routes `/choose`, `/farm/*`, `/clinic/*`, role guard, splash and Demo tools wiring. Old `/home`, `/cages`, `/report`, `/vet` URLs redirect to the role's landing.
-- `src/lib/data/index.js`: v2 seed (camera readings, feeding schedule and sessions, settings, anomaly catalog, anomalies with `kind`, role), 10-minute reading buckets updated in place, `setRole`, v1 key cleanup, `readings` renamed `camera_readings`.
-- `src/lib/status.js`: status rewrite, activity label, cough per hour, last feeding, `cageView` for the new signals.
-- `src/lib/report.js`: readings text is camera only. Prepare report maps a detection kind to a report sign.
-- `src/strings/en.js`: camera-only wording, roles, nav labels, chooser, `TEMP-PHASE` text, "Auto Detected Anomalies", "No anomaly detected", "Care & Supplies".
-- `src/styles/tokens.css`: added `--avail-online-fg`, `--avail-onsite-fg`, `--avail-off-fg`.
-- `src/styles/global.css`: three-tier shell, top bar, banner, chooser, value tiles, 420 px drawers on tablet and laptop, 44 px row labels on phone. Logo scales without stretching.
-- `src/components/ui.jsx`: new icons, `Banner`, `LastFeeding`. The `vet` icon is renamed `care`.
-- `src/features/demo/DemoDrawer.jsx`: **Switch role**, current role line, cage scenarios and status list only for the Farm role, new Reports path.
-- `src/features/farm/home/Home.jsx` (moved from `src/features/home/Home.jsx`): activity with label, coughs in the last hour, last feeding, Auto Detected Anomalies count or "No anomaly detected". Temperature, humidity and feeding index removed.
-- `src/features/farm/cages/Cages.jsx` (moved from `src/features/cages/Cages.jsx`): same changes, plus anomaly label from the catalog, anomaly age, and the "defaults, pending veterinary confirmation" caption.
-- `src/features/farm/reports/Reports.jsx` (moved and renamed from `src/features/report/Report.jsx`): 1.1 form kept, readings text camera only, new import paths.
-- `src/features/farm/care/Care.jsx` (moved and renamed from `src/features/vet/Vet.jsx`): 1.1 content kept, strings key `vet` renamed `care`.
+- `package.json`: version 2.0.0 to 2.0.1 (dependencies unchanged)
+- `CLAUDE.md`: replaced with the revision 2 file you supplied, unchanged by me. The copy in your 2.0.0 zip was the older one
+- `PLAN.md`: P1R marked done (Section 18), demo-wording box ticked with a note (Section 19), Environment State (Section 20), defaults rows for Splash, Bell and Reset (Section 21), implementation notes (Sections 16 and 17), new Progress Log row (Section 22)
+- `docs/DEMO_SCRIPT.md`: interim script rewritten for sign-in, the gear and the neutral Clinic screens
+- `docs/CHANGES_P1.md`: this file replaces the Phase 1 one
+- `src/lib/data/index.js`: `accounts` and `session` replace `role`, `me()`, `signIn`, `signInAs`, `signOut`; seeds renamed (Riverbend Piggery, Juan Dela Cruz, Dr. Elena Reyes, Greenleaf Agrivet & Vet Clinic, Harvest Feed & Supply, `.example` emails, `0900 000 0000` phones, invented addresses); "(demo)" removed from seed notes; report template no longer says "demo report"; storage saves `session` instead of `role` (an old saved role is ignored, so each browser signs in once); Reset also signs out
+- `src/lib/roles.js`: signed-out landing is `/signin`
+- `src/strings/en.js`: banner, chooser, "Demo Farm", "Demo Agrivet Trading (placeholder)", "(demo)", "(placeholder)", "Simulated" and "TEMP-PHASE" visible text removed; sign-in, account menu, gear and care strings added; demo wording lives only under `gear`; cage caption is "Cage status"; flag text is "Possible anomaly. Not a diagnosis. Consult a veterinarian."; the Cages note about defaults moved into About this demo
+- `src/app/App.jsx`: routes for `/signin`, guard sends signed-out visitors to sign-in, gear panel mounted, splash replay ends at sign-in
+- `src/app/Shell.jsx`: top bar with account logo and name, account menu and clock; gear at the bottom of the sidebar and rail and floating on phone; skeleton loader in the data-delay state; banner and role chip removed
+- `src/app/Splash.jsx`: logo only, about 1.2 s, skippable, with the gear at bottom right
+- `src/components/ui.jsx`: `Avatar` (logo with initials fallback), `AccountMenu`, `GearButton`, `Skeleton`, `CameraPanel` (was `CameraPlaceholder`, now "No snapshot available" or "No camera signal"), `EmptyState` with icon and action slot, drawer with close icon and veil; `Banner` and `Spinner` removed; icons moved to `icons.jsx`
+- `src/features/clinic/TempPhase.jsx`: marker kept in code; visible text is "This section is being set up."
+- `src/features/farm/home/Home.jsx`, `cages/Cages.jsx`, `reports/Reports.jsx`, `care/Care.jsx`: new icon import, `CameraPanel`, "Simulated" labels and "(placeholder)" removed, empty states with icon, Care & Supplies with a heading and icon rows
+- `src/styles/tokens.css`: type scale, shadow, radius and 20 px space tokens added; demo banner tokens removed (orphaned by the banner removal); colors otherwise unchanged
+- `src/styles/global.css`: restyled to the UI quality bar (weights 400 and 600, one soft shadow, 150 to 200 ms transitions, reduced-motion rule, gear, account menu, sign-in, skeleton, drawer and sheet)
 
 ## Removed
-- `src/features/home/Home.jsx`: moved to `src/features/farm/home/Home.jsx`.
-- `src/features/cages/Cages.jsx`: moved to `src/features/farm/cages/Cages.jsx`.
-- `src/features/report/Report.jsx`: moved to `src/features/farm/reports/Reports.jsx`.
-- `src/features/vet/Vet.jsx`: moved to `src/features/farm/care/Care.jsx`.
-- Inside files: all temperature, humidity and feeding-index fields, settings and text; the 1.1 `sign` field on anomalies (now `kind`).
+- `src/app/RoleChooser.jsx`: replaced by `SignIn.jsx`
+- `src/features/demo/DemoDrawer.jsx`: replaced by `GearPanel.jsx`
 
 ## Folders
-- Added: `src/features/farm/` (with `home/`, `cages/`, `reports/`, `care/`), `src/features/clinic/`.
-- Removed: `src/features/home/`, `src/features/cages/`, `src/features/report/`, `src/features/vet/`.
+- Added: `public/media/`, `public/media/logos/`
+- Removed: none
 
 ## GitHub upload list
-Upload or replace these. Drag whole folders where noted, keeping the same paths.
-
-- Repo root: `package.json`, `CLAUDE.md`, `PLAN.md`
-- `docs/`: `DEMO_SCRIPT.md`, `CHANGES_P1.md`
-- `src/app/`: `App.jsx`, `Shell.jsx`, `Splash.jsx`, `RoleChooser.jsx`
-- `src/components/`: `ui.jsx`
-- `src/features/farm/` (whole folder, new): `home/Home.jsx`, `cages/Cages.jsx`, `reports/Reports.jsx`, `care/Care.jsx`
-- `src/features/clinic/` (whole folder, new): `TempPhase.jsx`
-- `src/features/demo/`: `DemoDrawer.jsx`
-- `src/lib/`: `report.js`, `status.js`, `roles.js`
+Upload or replace (drag each folder's contents so paths match):
+- Root: `package.json`, `CLAUDE.md`, `PLAN.md`
+- `docs/`: `CHANGES_P1.md`, `DEMO_SCRIPT.md`, `LICENSES.md`
+- `public/media/logos/` (new folder): `farm-riverbend.svg`, `p1-greenleaf.svg`
+- `src/app/`: `App.jsx`, `Shell.jsx`, `Splash.jsx`, `SignIn.jsx`
+- `src/components/`: `ui.jsx`, `icons.jsx`
+- `src/features/clinic/`: `TempPhase.jsx`
+- `src/features/demo/`: `GearPanel.jsx`
+- `src/features/farm/home/`: `Home.jsx`
+- `src/features/farm/cages/`: `Cages.jsx`
+- `src/features/farm/reports/`: `Reports.jsx`
+- `src/features/farm/care/`: `Care.jsx`
+- `src/lib/`: `roles.js`
 - `src/lib/data/`: `index.js`
 - `src/strings/`: `en.js`
-- `src/styles/`: `global.css`, `tokens.css`
+- `src/styles/`: `tokens.css`, `global.css`
 
-Do not need re-uploading (unchanged): `.github/workflows/deploy.yml`, `index.html`, `vite.config.js`, `public/`, `src/main.jsx`, `src/lib/time.js`.
+Not changed, do not need re-uploading: `index.html`, `vite.config.js`, `.github/workflows/deploy.yml`, `public/brand/*`, `src/main.jsx`, `src/lib/time.js`, `src/lib/status.js`, `src/lib/report.js`.
 
 ## Delete in GitHub
-Delete these by hand (uploading does not remove them). GitHub drops a folder once its last file is deleted.
-- `src/features/home/Home.jsx`
-- `src/features/cages/Cages.jsx`
-- `src/features/report/Report.jsx`
-- `src/features/vet/Vet.jsx`
+- `src/app/RoleChooser.jsx`
+- `src/features/demo/DemoDrawer.jsx`
+
+## Generated logo files
+- `public/media/logos/farm-riverbend.svg` (Farm account, Riverbend Piggery)
+- `public/media/logos/p1-greenleaf.svg` (Clinic account, provider p1)
+- Not yet generated, by plan: `p2-northfield.svg`, `p3-harvest.svg` (Phase 3), `farm-sunridge.svg`, `farm-lakeshore.svg` (Phase 4)
+
+## Icon mapping (Lucide name in `src/components/icons.jsx`)
+- Navigation: home = House, cages = LayoutGrid, report = FileText, care = Stethoscope, clients = Users, inventory = Boxes, profile = IdCard, chat = MessageSquare
+- Status and freshness: check = CircleCheck (Normal), eye = Eye (Watch), alert = TriangleAlert (Alert), live = CircleDot (Live), clock = Clock (Stale, pending), off = WifiOff (Offline)
+- Camera: camera = Camera, cameraOff = CameraOff
+- Shell and actions: gear = Settings, signout = LogOut, down = ChevronDown, close = X, pin = MapPin, phone = Phone
+- Category icons for later phases: Feed = Wheat (`wheat`), Supplements = FlaskConical (`flask`), Supplies = Package (`package`), Medicine = Pill (`pill`)
+- Item `icon` keys (`ITEM_ICON`): grain = Wheat, bottle = FlaskConical, sack = Package, capsule = Tablets, vial = TestTube, box = Box, drop = Droplet, pill = Pill
+- Lucide has no bottle, capsule or vial glyph, so the closest icons are used
 
 ## Dependencies
-None. Same six packages as 1.1. No `package-lock.json` in the zip, as in 1.1.
+None. Lucide is not in `package.json`. Version 2.0.1 only.
 
 ## TEMP-PHASE scaffolds left in place
-- `src/features/clinic/TempPhase.jsx` and the `temp` block in `src/strings/en.js`: Clients, Inventory, Reports, Vet Profile (replace in Phase 4) and Chat (replace in Phase 5).
-- Not marked, but 1.1 stand-ins until Phase 3: the Reports form, `vets`, `stores`, `signs` and `template` seed data. Camera icon placeholders stay until Phase 2 supplies photos.
+- `src/features/clinic/TempPhase.jsx` and `temp` in `src/strings/en.js`: stand-in for Clients, Inventory, Reports and Vet Profile (replaced in Phase 4) and Chat (Phase 5). Marker is in code comments only. Visible text is "This section is being set up."
