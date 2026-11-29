@@ -31,7 +31,7 @@ export default function Reports() {
         <div className="field"><label htmlFor="rd">{t.report.details}</label><textarea id="rd" rows={4} placeholder={t.report.detailsHint} value={f.details} onChange={(e) => set('details', e.target.value)} /></div>
         <div className="field"><label htmlFor="rv">{t.report.vet}</label><select id="rv" value={f.vet} onChange={(e) => set('vet', e.target.value)}>{s.vets.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</select></div>
         <label className="check"><input type="checkbox" checked={f.attach} onChange={(e) => set('attach', e.target.checked)} />{t.report.attach}</label>
-        <div className={f.attach ? '' : 'dim'}><CameraPanel size="md" /></div>
+        <div className={f.attach ? '' : 'dim'}><CameraPanel size="md" cage={cage.name} c={cage} now={now} /></div>
       </div>
       <div className="stack">
         <div className="card"><h2>{t.report.preview}</h2><pre className="prev">{body}</pre>

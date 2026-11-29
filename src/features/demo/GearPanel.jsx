@@ -12,7 +12,8 @@ import pkg from '../../../package.json'
 // The gear panel: the only place demo wording is allowed. Sections follow PLAN.md Section 15 (scenarios built so far).
 export default function GearPanel({ onClose, onSplash }) {
   const s = useStore(), now = useNow(), nav = useNavigate(), [id, setId] = useState('c2'), [ask, setAsk] = useState(false), a = me(s), farm = a && a.role === 'farm', c = s.cages.find((x) => x.id === id)
-  const B = ({ fn, children, p }) => <button className={`btn ${p ? 'primary' : ''}`} onClick={fn}>{children}</button>
+  const B = ({ fn, children, p, off }) => <button className={`btn ${p ? 'primary' : ''}`} onClick={fn} disabled={off}>{children}</button>
+  const has = (kind) => s.anomalies.some((x) => x.cage_id === id && x.kind === kind && x.status === 'open')
   const signIn = (acc) => { actions.signInAs(acc.id); nav(landing(acc.role)); onClose() }
   return <Drawer title={t.gear.title} onClose={onClose}>
     <section className="gsec"><h3>{t.gear.accounts}</h3>
@@ -30,6 +31,15 @@ export default function GearPanel({ onClose, onSplash }) {
           <B fn={() => { nav('/farm/reports', { state: prepState(s, id) }); onClose() }}>{t.gear.prep}</B>
           <B fn={() => actions.normal(id)}>{t.gear.normal}</B>
         </div>
+        <p className="cap" style={{ margin: 'var(--space-3) 0 var(--space-1)' }}>{t.gear.detect}</p>
+        <div className="flex">
+          <B off={has('bruise')} fn={() => actions.detect(id, 'bruise')}>{t.gear.bruise}</B>
+          <B off={has('wound')} fn={() => actions.detect(id, 'wound')}>{t.gear.wound}</B>
+          <B off={(s.scen[id] || {}).cough} fn={() => actions.cough(id)}>{t.gear.cough}</B>
+          <B off={has('no_eating')} fn={() => actions.noEating(id)}>{t.gear.noEat}</B>
+        </div>
+        <p className="cap" style={{ margin: 'var(--space-3) 0 var(--space-1)' }}>{t.gear.feeding}</p>
+        <div className="flex"><B fn={() => actions.feedNow()}>{t.gear.feedNow}</B></div>
         <p className="cap" style={{ margin: 'var(--space-3) 0 var(--space-1)' }}>{t.gear.silent}</p>
         <div className="flex"><B fn={() => actions.silent(id, 'stale')}>{t.gear.stale}</B><B fn={() => actions.silent(id, 'offline')}>{t.gear.offline}</B><B fn={() => actions.restore(id)}>{t.gear.restore}</B></div>
         <div className="flex" style={{ marginTop: 'var(--space-3)' }}><B fn={() => actions.camera(id, !c.camera_ok)}>{c.camera_ok ? t.gear.camLost : t.gear.camRestore}</B></div></>}

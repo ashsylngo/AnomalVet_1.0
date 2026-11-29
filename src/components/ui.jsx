@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { t } from '../strings/en'
-import { fmtTime, agoText } from '../lib/time'
+import { fmtTime, agoText, sameDay, dayWord } from '../lib/time'
+import { PHOTO } from '../lib/media'
 import { Icon } from './icons'
 
 const TI = { normal: 'check', watch: 'eye', alert: 'alert' }, FI = { live: 'live', stale: 'clock', offline: 'off' }
@@ -42,15 +43,25 @@ export function AccountMenu({ account, onSignOut }) {
   </div>
 }
 
-// Camera panel. Photos arrive in a later phase; until a file exists the panel shows the neutral fallback.
-export function CameraPanel({ cage, ok = true, size = 'lg' }) {
-  if (size === 'sm') return <div className="cam sm" role="img" aria-label={ok ? t.cam.noSnap : t.cam.none}><Icon n={ok ? 'camera' : 'cameraOff'} size={24} /></div>
-  const lg = size === 'lg'
-  return <div className={`cam ${size}`} role="img" aria-label={lg ? t.cam.title(cage) : t.cam.noSnap}>
-    <Icon n={ok ? 'camera' : 'cameraOff'} size={lg ? 40 : 28} />
-    <strong>{ok ? t.cam.noSnap : t.cam.none}</strong>
+// A supplied photo from public/media. A missing or unreadable file shows the neutral fallback, never a broken-image icon. Nothing is drawn on the photo.
+export function Photo({ src, alt }) {
+  const [bad, setBad] = useState(false), [w, h] = PHOTO[src] || [1280, 960]
+  useEffect(() => setBad(false), [src])
+  return bad ? <div className="ph-miss" role="img" aria-label={t.cam.noSnap}><Icon n="camera" size={24} /><span>{t.cam.noSnap}</span></div>
+    : <img className="ph" src={`${import.meta.env.BASE_URL}media/${src}`} alt={alt} width={w} height={h} loading="lazy" onError={() => setBad(true)} />
+}
+// Capture-time chip, for example "Snapshot 7:05 AM". It sits under the photo, not on it.
+export const SnapChip = ({ at, now }) => <span className="chip snap"><Icon n="clock" size={14} />{t.cam.snap(sameDay(at, now) ? '' : dayWord(at, now), fmtTime(at))}</span>
+// Camera panel. c is the cage record (snapshot, snapshot_at, camera_ok). Camera off: no photo. No file or no capture time: neutral fallback.
+export function CameraPanel({ cage, c, now = Date.now(), size = 'lg' }) {
+  const ok = c ? c.camera_ok : true, lg = size === 'lg', sm = size === 'sm'
+  if (!ok || !c || !c.snapshot || !c.snapshot_at) return <div className={`cam ${size}`} role="img" aria-label={ok ? t.cam.noSnap : t.cam.none}>
+    <Icon n={ok ? 'camera' : 'cameraOff'} size={sm ? 24 : lg ? 40 : 28} />
+    {sm ? <span className="cap">{ok ? t.cam.noSnap : t.cam.none}</span> : <strong>{ok ? t.cam.noSnap : t.cam.none}</strong>}
     {lg && <span className="state"><Icon n={ok ? 'camera' : 'cameraOff'} size={16} />{t.cam.title(cage)} · {ok ? t.cam.online : t.cam.offline}</span>}
   </div>
+  return <figure className={`camfig ${size}`}><Photo src={c.snapshot} alt={t.cam.alt(cage)} />
+    <figcaption><SnapChip at={Date.parse(c.snapshot_at)} now={now} />{!sm && <span className="state"><Icon n="camera" size={16} />{t.cam.title(cage)} · {t.cam.online}</span>}</figcaption></figure>
 }
 export function Modal({ title, onClose, children }) {
   useEffect(() => { const k = (e) => e.key === 'Escape' && onClose(); window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k) }, [onClose])
