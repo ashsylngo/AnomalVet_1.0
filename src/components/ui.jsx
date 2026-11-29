@@ -76,3 +76,8 @@ export const LastFeeding = ({ f, now }) => !f ? <b>{t.home.feedNone}</b> : <><sp
 export const Skeleton = () => <div className="stack" role="status" aria-label={t.loading}>{[0, 1, 2].map((i) => <div className="card skel" key={i}><i /><i /><i /></div>)}</div>
 export const EmptyState = ({ text, icon = 'cages', action }) => <div className="center"><Icon n={icon} size={32} /><p>{text}</p>{action}</div>
 export const ErrorState = ({ retry }) => <div className="center" role="alert"><Icon n="alert" size={32} /><p>{t.err}</p><button className="btn primary" onClick={retry}>{t.retry}</button></div>
+// Availability, kind and stock chips: always icon plus text, never color alone.
+const AI = { online_remote: 'video', onsite: 'pin', unavailable: 'userX' }, KI = { clinic: 'care', store: 'store' }, SI = { in: 'check', low: 'arrowDown', out: 'circleX' }, SC = { in: 'normal', low: 'watch', out: 'alert' }
+export const AvailChip = ({ state, shop }) => <span className={`chip wrap avail ${state}`}><Icon n={AI[state]} size={16} />{state === 'onsite' ? t.care.avail.onsite(shop) : t.care.avail[state]}</span>
+export const KindChips = ({ kind }) => (kind === 'both' ? ['clinic', 'store'] : [kind]).map((k) => <span className="chip plain" key={k}><Icon n={KI[k]} size={16} />{t.care.kind[k]}</span>)
+export const StockChip = ({ state }) => <span className={`chip ${SC[state]}`}><Icon n={SI[state]} size={16} />{t.care.stock[state]}</span>

@@ -1,14 +1,16 @@
 import { t } from '../../../strings/en'
 import { useStore } from '../../../lib/data'
+import { hasKind } from '../../../lib/care'
+import { EmptyState } from '../../../components/ui'
 import { Icon } from '../../../components/icons'
-const Row = ({ i, k, v }) => <p className="inforow"><Icon n={i} size={18} /><span><span className="cap">{k}</span><br />{v}</span></p>
+import ProviderCard from './ProviderCard'
+
+// Care & Supplies: Clinics and Stores. A combined provider appears in both sections.
 export default function Care() {
-  const s = useStore(), v = s.vets[0], st = s.stores[0]
-  return <>
-    <h1>{t.care.title}</h1>
-    <div className="cols2">
-      <div className="card"><h2>{t.care.clinic}: {v.clinic_name}</h2><Row i="care" k={t.care.vet} v={v.name} /><Row i="pin" k={t.care.addr} v={v.address} /><Row i="phone" k={t.care.phone} v={v.phone} /><Row i="clock" k={t.care.hours} v={v.hours} /><Row i="report" k={t.care.services} v={v.services} /><p className="cap">{t.care.emergency}</p></div>
-      <div className="card"><h2>{t.care.store}: {st.name}</h2><Row i="pin" k={t.care.addr} v={st.address} /><Row i="phone" k={t.care.phone} v={st.phone} /><Row i="clock" k={t.care.hours} v={st.hours} /><Row i="package" k={t.care.carries} v={st.carries} /></div>
-    </div>
-  </>
+  const s = useStore()
+  if (!s.providers.length) return <><h1>{t.care.title}</h1><EmptyState icon="care" text={t.care.empty} /></>
+  const sec = (kind, title, icon) => { const list = s.providers.filter((p) => hasKind(p, kind)); return list.length > 0 && <section aria-labelledby={`cs-${kind}`}>
+    <h2 id={`cs-${kind}`} className="ico-h sec-h"><Icon n={icon} size={20} />{title}</h2>
+    <div className="cards">{list.map((p) => <ProviderCard key={p.id} p={p} s={s} tab={kind} showVets={kind === 'clinic'} />)}</div></section> }
+  return <><h1>{t.care.title}</h1>{sec('clinic', t.care.clinics, 'care')}{sec('store', t.care.stores, 'store')}</>
 }

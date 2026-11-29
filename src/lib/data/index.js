@@ -2,15 +2,15 @@ import { useSyncExternalStore } from 'react'
 import { hrOf, isNight, fmtTime } from '../time'
 import { t } from '../../strings/en'
 import { MIN, HR, DAY, SLOTS, iso, hm, dayStart, advance, sortSessions, snapshotAt } from './feeding'
-import { compose, readingsText } from '../report'
+import { reportItem, subjectOf } from '../report'
 import { cageView, coughLastHour } from '../status'
 
 const KEY = 'anomalvet.demo.v2', OLD_KEY = 'anomalvet.demo.v1', BUCKET = 10 * MIN
 const prng = (a) => () => { a |= 0; a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296 }
 const rnd = prng(Date.now())
-const SIGNS = [['not_eating', 'Not eating'], ['low_activity', 'Low activity'], ['isolated', 'Isolated from the group'], ['huddling', 'Huddling'], ['coughing', 'Coughing'], ['limping', 'Limping'], ['skin', 'Skin redness or spots'], ['droppings', 'Unusual droppings'], ['other', 'Other']]
 const CATALOG = [['bruise', 'Bruise (pasa)', 'Violet marks with a dark spot.'], ['wound', 'Wound (sugat)', 'Visible break or mark on the skin.'], ['inactive', 'Inactive', 'Barely moves.'], ['no_eating', 'No eating for 24 hrs', 'No feeding recorded for 24 hours. Shows the last recorded eat times.'], ['coughing', 'Coughing pattern', 'Repeated coughing sounds (from audio).'], ['other', 'Other', 'Free text note.']]
-const TEMPLATE = 'ANOMALVET REPORT ({SEVERITY}) from {FARM}. Cage: {CAGE}. Pig: {PIG}. Observed signs: {SIGNS}. Details: {DETAILS}. Latest camera readings: {READINGS}. Created: {CREATED_AT}. This report is not a diagnosis.'
+// Wording for the Detected anomalies block and the message opener (report templates).
+const TEMPLATES = [{ id: 'anomaly_line', body: 'Cage {CAGE}. Detected {WHEN}.{PIG} Confidence {CONF}%.' }, { id: 'opener', body: 'Please have a veterinarian look at cage {CAGE}.' }]
 
 // Camera signals only: activity index (movement) and cough events (audio) per 10 minutes. Higher activity by day, lower at night.
 const curve = (ts, r) => {
@@ -61,13 +61,36 @@ export function build(now, sched) {
     { id: 'acc-farm', role: 'farm', email: 'raiser@riverbend.example', display_name: 'Juan Dela Cruz', menu_name: 'Juan Dela Cruz', org_name: 'Riverbend Piggery', farm_id: 'f1', logo: 'farm-riverbend.svg' },
     { id: 'acc-clinic', role: 'clinic', email: 'clinic@greenleaf.example', display_name: 'Greenleaf Agrivet & Vet Clinic', menu_name: 'Clinic account', org_name: 'Greenleaf Agrivet & Vet Clinic', provider_id: 'p1', logo: 'p1-greenleaf.svg' },
   ]
-  const R = (id, ago, c, pk, sev, sg, details) => {
-    const t = now - ago, arr = camera_readings[c], rd = arr[Math.max(0, arr.length - 1 - Math.floor(ago / BUCKET))]
-    const pig = pk ? pigs.find((p) => p.id === `${c}-p${pk}`).tag : 'Whole cage'
-    const body = compose(TEMPLATE, { FARM: farm.name, CAGE: c.toUpperCase(), PIG: pig, SEVERITY: sev === 'urgent' ? 'Urgent' : 'Routine', SIGNS: sg.map((x) => SIGNS.find((s) => s[0] === x)[1]).join(', '), DETAILS: details, READINGS: readingsText({ activity: rd.activity_index, cough: coughLastHour(arr, Date.parse(rd.recorded_at)), feedEnded: null }, 30), CREATED_AT: new Date(t).toISOString() })
-    return { id, created_at: iso(t), sent_at: iso(t + 3000), sent_by: farm.raiser_name, cage_id: c, pig_id: pk ? `${c}-p${pk}` : null, severity: sev, sign_ids: sg, details, vet_id: 'v1', attach_snapshot: false, body, status: 'delivered' }
-  }
-  const reports = [R('r1', 20 * HR, 'c3', 7, 'routine', ['not_eating'], 'Ate less than usual at the morning feed'), R('r2', 46 * HR, 'c1', 2, 'urgent', ['coughing'], 'Coughing since the morning, keeps apart from others'), R('r3', 94 * HR, 'c2', 9, 'urgent', ['limping'], 'Walks unevenly, slow to stand'), R('r4', 142 * HR, 'c3', null, 'routine', ['huddling'], 'Group huddled together in the corner')]
+  const MINS = (n) => iso(now - n * MIN)
+  const providers = [
+    { id: 'p1', name: 'Greenleaf Agrivet & Vet Clinic', kind: 'both', hours: 'Mon to Sat, 8:00 AM to 5:00 PM', address: '12 Orchid Street, Barangay Riverside, Riverside City', services: [['Farm animal check-ups', 'clinic'], ['Herd health visits', 'clinic'], ['Consultation by message', 'clinic'], ['Feed and supply counter', 'store'], ['Gloves, disinfectant and farm supplies', 'store']], email: 'hello@greenleaf.example', phone: '0900 000 0000', logo: 'p1-greenleaf.svg', is_placeholder: true },
+    { id: 'p2', name: 'Northfield Veterinary Clinic', kind: 'clinic', hours: 'Mon to Fri, 8:00 AM to 5:00 PM. Sat, 8:00 AM to 12:00 PM', address: '27 Maple Row, Barangay Northfield, Riverside City', services: [['Farm animal check-ups', 'clinic'], ['Herd health visits', 'clinic'], ['On-farm visits by appointment', 'clinic'], ['Consultation by message', 'clinic']], email: 'hello@northfieldvet.example', phone: '0900 000 0002', logo: 'p2-northfield.svg', is_placeholder: true },
+    { id: 'p3', name: 'Harvest Feed & Supply', kind: 'store', hours: 'Mon to Sat, 7:00 AM to 6:00 PM', address: '48 Harvest Lane, Barangay Lakeview, Riverside City', services: [['Starter and grower feed', 'store'], ['Vitamin and mineral supplements', 'store'], ['Gloves and disinfectant', 'store'], ['Feeders, drinkers and farm supplies', 'store']], email: 'hello@harvestfeed.example', phone: '0900 000 0001', logo: 'p3-harvest.svg', is_placeholder: true },
+  ].map((p) => ({ ...p, services: p.services.map(([name, kind]) => ({ name, kind })) }))
+  const vets = [['v1', 'p1', 'Dr. Elena Reyes', 'online_remote', 18], ['v2', 'p1', 'Dr. Marco Villanueva', 'onsite', 125], ['v3', 'p2', 'Dr. Ana Bautista', 'unavailable', 300]]
+    .map(([id, pid, name, availability, ago]) => ({ id, provider_id: pid, name, shop_name: providers.find((p) => p.id === pid).name, availability, updated_at: MINS(ago) }))
+  // Generic product names only: no brand, dosage or usage text.
+  const inventory_items = [
+    ['i1', 'p1', 'Starter pig feed, 25 kg sack', 'feed', 'sack', 18, 6, 'sack', 26], ['i2', 'p1', 'Grower pig feed, 50 kg sack', 'feed', 'sack', 4, 6, 'sack', 95], ['i3', 'p1', 'Finisher pig feed, 50 kg sack', 'feed', 'sack', 0, 6, 'sack', 140],
+    ['i4', 'p1', 'Vitamin and mineral premix', 'supplements', 'pack', 22, 8, 'bottle', 60], ['i5', 'p1', 'Electrolyte powder', 'supplements', 'pack', 30, 10, 'bottle', 210],
+    ['i6', 'p1', 'Disposable gloves', 'supplies', 'box', 12, 4, 'box', 180], ['i7', 'p1', 'Disinfectant concentrate', 'supplies', 'bottle', 9, 3, 'drop', 75],
+    ['i8', 'p1', 'Antiseptic spray', 'medicine', 'bottle', 5, 5, 'bottle', 45], ['i9', 'p1', 'Dewormer', 'medicine', 'bottle', 11, 4, 'capsule', 320], ['i10', 'p1', 'Vitamin B complex injectable', 'medicine', 'vial', 16, 6, 'vial', 400],
+    ['i11', 'p3', 'Starter pig feed, 25 kg sack', 'feed', 'sack', 40, 10, 'sack', 12], ['i12', 'p3', 'Grower pig feed, 50 kg sack', 'feed', 'sack', 3, 8, 'sack', 50], ['i13', 'p3', 'Vitamin and mineral premix', 'supplements', 'pack', 15, 5, 'bottle', 130],
+    ['i14', 'p3', 'Disposable gloves', 'supplies', 'box', 20, 6, 'box', 90], ['i15', 'p3', 'Disinfectant concentrate', 'supplies', 'bottle', 0, 4, 'drop', 240], ['i16', 'p3', 'Antiseptic spray', 'medicine', 'bottle', 9, 3, 'bottle', 160],
+  ].map(([id, provider_id, name, category, unit, quantity, low_at, icon, ago]) => ({ id, provider_id, name, category, unit, quantity, low_at, icon, updated_at: MINS(ago) }))
+  // Past reports: new shape (to many providers, one delivery row each). Detections inside them are frozen copies.
+  const item = (id) => reportItem({ cages, pigs }, anomalies.find((a) => a.id === id))
+  const R = (id, ago, to, subject_type, subject_text, severity, body, cage_id, aids, attachments, read) => ({ id, created_at: iso(now - ago * HR), farm_id: farm.id, from_name: `${farm.raiser_name}, ${farm.name}`, subject_type, subject_text, severity, body, cage_id, anomaly_ids: aids, anomalies: aids.map(item), attachments, read_by_provider: read, to })
+  const raw = [
+    R('r1', 14, ['p1'], 'anomaly_findings', '', 'routine', 'PIG-C3-07 ate less than usual at the morning feeding and is standing apart from the group. Please have a veterinarian look when possible.', 'c3', ['a3'], [], false),
+    R('r2', 46, ['p1'], 'anomaly_findings', '', 'urgent', 'Repeated coughing in cage C1 since the morning. Some pigs are keeping apart from the others.', 'c1', ['a4'], [{ name: 'c1-morning.jpg', type: 'image/jpeg', size: 184320 }], false),
+    R('r3', 94, ['p1'], 'anomaly_findings', '', 'urgent', 'PIG-C2-09 has a visible mark on the skin and walks slowly. Photo attached.', 'c2', ['a5'], [{ name: 'pig-c2-09.jpg', type: 'image/jpeg', size: 612352 }], true),
+    R('r4', 120, ['p1'], 'others', 'Group huddled in cage C3', 'routine', 'The pigs in cage C3 are huddled together in the corner. Please let us know when a veterinarian can look.', 'c3', [], [], true),
+    R('r5', 142, ['p2'], 'anomaly_findings', '', 'routine', 'Violet marks noticed on PIG-C3-05. The detection and its photo are included.', 'c3', ['a6'], [], true),
+    R('r6', 30, ['p3'], 'medicine_availability', '', 'routine', 'Do you have the vitamin and mineral premix and antiseptic spray in stock this week? Please tell us when they can be picked up.', null, [], [], true),
+  ].sort((a, b) => b.created_at.localeCompare(a.created_at))
+  const reports = raw.map(({ to, ...r }) => r)
+  const report_recipients = raw.flatMap((r) => r.to.map((pid) => ({ id: `${r.id}-${pid}`, report_id: r.id, provider_id: pid, status: 'delivered', updated_at: iso(Date.parse(r.created_at) + 4000) })))
   // Daily summaries: 29 earlier days per cage (today's average is taken from the last 24 hours of readings). Small dips match the earlier detections.
   const rs = prng(20261128), daily_summaries = []
   cages.forEach((c, ci) => { for (let d = 29; d >= 1; d--) {
@@ -79,10 +102,7 @@ export function build(now, sched) {
   } })
   const notifications = [['n1', 'afternoon', 40], ['n2', 'morning', 36]].map(([id, sl, m]) => ({ id, role: 'farm', kind: 'feeding_done', text: t.notif.feedDone(t.feedLog.slot[sl], 3), created_at: iso(today - DAY + hm(feeding_schedule[sl + '_time']) + m * MIN), read: true }))
   return {
-    accounts, session: null, farm, settings, cages, pigs, camera_readings, feeding_schedule, feeding_sessions, daily_summaries, plan: open, fired, missed, stash: {}, notifications, anomaly_catalog: CATALOG.map(([id, label, description]) => ({ id, label, description })), anomalies, reports, signs: SIGNS.map(([id, label]) => ({ id, label })), template: TEMPLATE,
-    // 1.1 content, kept for Care & Supplies and the Reports form until Phase 3 replaces it with providers
-    vets: [{ id: 'v1', name: 'Dr. Elena Reyes', clinic_name: 'Greenleaf Agrivet & Vet Clinic', address: '12 Orchid Street, Barangay Riverside, Riverside City', phone: '0900 000 0000', email: 'hello@greenleaf.example', hours: 'Mon to Sat, 8:00 AM to 5:00 PM', services: 'Farm animal check-ups, herd health visits, consultation by message, feed and supply counter', is_placeholder: true }],
-    stores: [{ id: 's1', name: 'Harvest Feed & Supply', address: '48 Harvest Lane, Barangay Lakeview, Riverside City', phone: '0900 000 0001', email: 'hello@harvestfeed.example', hours: 'Mon to Sat, 7:00 AM to 6:00 PM', carries: 'Starter and grower feed, vitamin and mineral supplements, gloves, disinfectant, farm supplies', is_placeholder: true }],
+    accounts, session: null, farm, settings, cages, pigs, camera_readings, feeding_schedule, feeding_sessions, daily_summaries, plan: open, fired, missed, stash: {}, notifications, anomaly_catalog: CATALOG.map(([id, label, description]) => ({ id, label, description })), anomalies, reports, report_recipients, report_templates: TEMPLATES, providers, vets, inventory_items,
     scen: {}, ui: { delay: 0, error: false },
   }
 }
@@ -90,16 +110,16 @@ export function build(now, sched) {
 let S
 const subs = new Set()
 const load = () => { try { return JSON.parse(localStorage.getItem(KEY)) } catch { return null } }
-const save = () => { try { localStorage.setItem(KEY, JSON.stringify({ session: S.session, reports: S.reports, anomalies: S.anomalies, feeding_schedule: S.feeding_schedule, notifications: S.notifications })) } catch { /* storage blocked: keep running */ } }
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify({ session: S.session, reports: S.reports, anomalies: S.anomalies, feeding_schedule: S.feeding_schedule, notifications: S.notifications, report_recipients: S.report_recipients })) } catch { /* storage blocked: keep running */ } }
 function init() {
   try { localStorage.removeItem(OLD_KEY) } catch { /* ignore */ }
   const p = load(), ok = (x) => typeof x === 'string' && /^\d\d:\d\d$/.test(x), fs = p && p.feeding_schedule
   S = build(Date.now(), fs && ok(fs.morning_time) && ok(fs.afternoon_time) ? fs : null)
-  if (p && Array.isArray(p.reports) && Array.isArray(p.anomalies)) {
-    S.reports = p.reports; S.anomalies = p.anomalies.filter((a) => !(a.auto && a.status === 'open')) // detections made by a scenario do not outlive the page
-    if (S.accounts.some((a) => a.id === p.session)) S.session = p.session
-    if (Array.isArray(p.notifications)) S.notifications = p.notifications
-  }
+  if (p && Array.isArray(p.anomalies)) S.anomalies = p.anomalies.filter((a) => !(a.auto && a.status === 'open')) // detections made by a scenario do not outlive the page
+  // Reports saved by an earlier phase have the old shape and are dropped. A delivery that was still in flight when the page closed is completed.
+  if (p && Array.isArray(p.reports) && Array.isArray(p.report_recipients) && p.reports.every((r) => r && r.subject_type && Array.isArray(r.anomalies))) { S.reports = p.reports; S.report_recipients = p.report_recipients.map((x) => (x.status === 'delivered' ? x : { ...x, status: 'delivered' })) }
+  if (p && S.accounts.some((a) => a.id === p.session)) S.session = p.session
+  if (p && Array.isArray(p.notifications)) S.notifications = p.notifications
 }
 function emit() { S = { ...S }; save(); subs.forEach((f) => f()) }
 init()
@@ -229,11 +249,22 @@ export const actions = {
   silent(id, mode) { const c = cg(id), s = S.settings; c.silent = mode; c.last_seen = iso(Date.now() - (mode === 'offline' ? s.heartbeat_limit_s + 60 : s.stale_multiplier * c.expected_interval_s + 20) * 1000); emit() },
   restore(id) { const c = cg(id); c.silent = null; c.last_seen = iso(Date.now()); emit() },
   camera(id, ok) { cg(id).camera_ok = ok; emit() },
-  sendReport(rep) {
-    const id = 'r' + Date.now(), r = { ...rep, id, created_at: iso(Date.now()), sent_at: null, sent_by: S.farm.raiser_name, status: 'queued' }
-    S.reports.unshift(r); cg(rep.cage_id).followup = false; emit()
-    setTimeout(() => { r.status = 'sent'; r.sent_at = iso(Date.now()); emit() }, 800 + rnd() * 800)
-    setTimeout(() => { r.status = 'delivered'; notify('report', t.notif.report(cg(rep.cage_id).name)); emit() }, 2400 + rnd() * 800)
+  sendReport(rep) { // one delivery row per recipient: Queued, then Sent, then Delivered. Nothing leaves the browser.
+    const now = Date.now(), id = 'r' + now
+    const r = { id, created_at: iso(now), farm_id: S.farm.id, from_name: `${S.farm.raiser_name}, ${S.farm.name}`, subject_type: rep.subject_type, subject_text: rep.subject_text, severity: rep.severity, body: rep.body, cage_id: rep.cage_id || null, anomaly_ids: rep.anomalies.map((a) => a.id), anomalies: rep.anomalies, attachments: rep.attachments, read_by_provider: false }
+    const rows = rep.to.map((pid) => ({ id: `${id}-${pid}`, report_id: id, provider_id: pid, status: 'queued', updated_at: iso(now) }))
+    S.reports.unshift(r); S.report_recipients.push(...rows)
+    new Set([r.cage_id, ...rep.anomalies.map((a) => a.cage_id)]).forEach((c) => { if (c && cg(c)) cg(c).followup = false })
+    emit()
+    rows.forEach((row, i) => {
+      const step = (status, ms) => setTimeout(() => {
+        if (!S.report_recipients.includes(row)) return // the demo was reset meanwhile
+        row.status = status; row.updated_at = iso(Date.now())
+        if (status === 'delivered' && rows.every((x) => x.status === 'delivered')) notify('report', t.notif.report(subjectOf(r), rows.length))
+        emit()
+      }, ms)
+      step('sent', 800 + rnd() * 800 + i * 350); step('delivered', 2400 + rnd() * 800 + i * 500)
+    })
     return id
   },
   reset() { try { localStorage.removeItem(KEY) } catch { /* ignore */ } S = build(Date.now()); emit() }, // seeds restored and signed out

@@ -9,6 +9,7 @@ import Home from '../features/farm/home/Home'
 import Cages from '../features/farm/cages/Cages'
 import Reports from '../features/farm/reports/Reports'
 import Care from '../features/farm/care/Care'
+import ProviderDetail from '../features/farm/care/ProviderDetail'
 import TempPhase from '../features/clinic/TempPhase'
 import GearPanel from '../features/demo/GearPanel'
 
@@ -29,7 +30,7 @@ export default function App() {
       <Route path="/signin" element={<SignIn onTools={splash ? null : openTools} />} />
       <Route path="farm" element={<Guard role="farm" onTools={openTools} />}>
         <Route index element={<Navigate to="/farm/home" replace />} />
-        <Route path="home" element={<Home />} /><Route path="cages" element={<Cages />} /><Route path="reports" element={<Reports />} /><Route path="care" element={<Care />} />
+        <Route path="home" element={<Home />} /><Route path="cages" element={<Cages />} /><Route path="reports" element={<Reports />} /><Route path="care" element={<Care />} /><Route path="care/:providerId" element={<ProviderDetail />} />
         <Route path="*" element={<Navigate to="/farm/home" replace />} />
       </Route>
       <Route path="clinic" element={<Guard role="clinic" onTools={openTools} />}>
