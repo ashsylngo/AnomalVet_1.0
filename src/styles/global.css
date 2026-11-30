@@ -168,3 +168,29 @@ a.btn{text-decoration:none}
 .srow{display:flex;flex-direction:column;gap:var(--space-1);min-width:0}
 @media (max-width:1023px){.compose{grid-template-columns:minmax(0,1fr)}}
 @media (min-width:1024px){.only-stacked{display:none}}
+/* Phase 4: Clinic screens (Clients, Inventory, Reports inbox, Vet Profile) */
+input[type=number],input[type=tel]{min-height:var(--tap);border:1px solid var(--pink-300);border-radius:var(--radius-sm);padding:var(--space-2) var(--space-3);background:#fff;width:100%}
+.head-row{display:flex;gap:var(--space-3);align-items:center;justify-content:space-between;flex-wrap:wrap}
+.inv-filter{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:0 var(--space-4)}
+.inv-row{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:var(--space-2) var(--space-3);align-items:center;justify-content:stretch}
+.inv-ico{width:40px;height:40px;border-radius:12px;background:var(--pink-100);color:var(--pink-700);display:inline-flex;align-items:center;justify-content:center;flex:none}
+.inv-main{display:flex;flex-direction:column;min-width:0;overflow-wrap:anywhere}
+.inv-ctl{grid-column:2/-1;display:flex;gap:var(--space-2);align-items:center;flex-wrap:wrap}
+.qty{min-width:52px;text-align:center;font-size:var(--fs-20);font-weight:var(--fw-b);font-variant-numeric:tabular-nums}
+.md{display:grid;grid-template-columns:minmax(260px,360px) minmax(0,1fr);gap:var(--space-4);align-items:start}
+.md-detail{min-width:0}
+.rowbtn.on{background:var(--pink-50);border-color:var(--pink-600)}
+.rowbtn.inb{flex-wrap:nowrap;align-items:flex-start;gap:var(--space-3)}.rowbtn.inb .srow{flex:1}
+.inb-end{display:flex;flex-direction:column;gap:var(--space-1);align-items:flex-end;flex:none}
+.shop-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 var(--space-4)}
+.vet-card{display:flex;flex-direction:column}
+.avail-seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin-top:var(--space-3);width:100%}
+.avail-seg .seg-b{display:flex;gap:6px;align-items:center;justify-content:center;padding:var(--space-1) var(--space-2);font-size:var(--fs-14);line-height:1.2;text-align:center}
+@media (min-width:1024px){.inv-row{grid-template-columns:auto minmax(0,1fr) auto auto}.inv-ctl{grid-column:auto}}
+@media (max-width:767px){
+.inv-filter,.shop-grid{grid-template-columns:minmax(0,1fr)}
+.inv-row{grid-template-columns:auto minmax(0,1fr);position:relative}.inv-row .chip{grid-column:2;justify-self:start}.inv-ctl{grid-column:1/-1}
+.inv-main{padding-right:48px}.inv-del{position:absolute;top:var(--space-2);right:var(--space-2)}
+.md{grid-template-columns:minmax(0,1fr)}.md.has-sel .md-list{display:none}.md:not(.has-sel) .md-detail{display:none}
+.avail-seg{grid-template-columns:minmax(0,1fr)}.avail-seg .seg-b+.seg-b{border-left:0;border-top:1px solid var(--pink-300)}
+}

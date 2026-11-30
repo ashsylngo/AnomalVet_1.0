@@ -44,8 +44,13 @@ const P = {
   image: <><rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></>,
   arrowDown: <><path d="M12 5v14"/><path d="m19 12-7 7-7-7"/></>,
   circleX: <><circle cx="12" cy="12" r="10"/><path d="m15 9-6 6"/><path d="m9 9 6 6"/></>,
+  plus: <><path d="M5 12h14"/><path d="M12 5v14"/></>,
+  minus: <><path d="M5 12h14"/></>,
+  trash: <><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/><line x1="10" x2="10" y1="11" y2="17"/><line x1="14" x2="14" y1="11" y2="17"/></>,
 }
 // Category and item icons for Products (Phase 3) and Inventory (Phase 4).
 export const CATEGORY_ICON = { feed: 'wheat', supplements: 'flask', supplies: 'package', medicine: 'pill' }
+// Icon given to an item added in Inventory: the category icon's own item key.
+export const DEFAULT_ITEM_ICON = { feed: 'grain', supplements: 'bottle', supplies: 'box', medicine: 'pill' }
 export const ITEM_ICON = { grain: 'wheat', bottle: 'flask', sack: 'package', capsule: 'tablets', vial: 'testTube', box: 'box', drop: 'droplet', pill: 'pill' }
 export const Icon = ({ n, size = 20 }) => <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">{P[n]}</svg>

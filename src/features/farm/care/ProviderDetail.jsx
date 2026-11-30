@@ -1,8 +1,8 @@
 import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { t } from '../../../strings/en'
 import { useStore } from '../../../lib/data'
-import { useNow, agoText } from '../../../lib/time'
-import { provOf, hasKind, vetsOf, stockOf } from '../../../lib/care'
+import { useNow } from '../../../lib/time'
+import { provOf, hasKind, vetsOf, stockOf, upd } from '../../../lib/care'
 import { Icon, CATEGORY_ICON, ITEM_ICON } from '../../../components/icons'
 import { Avatar, AvailChip, KindChips, StockChip, EmptyState } from '../../../components/ui'
 import { InfoRow } from './ProviderCard'
@@ -10,7 +10,7 @@ import { InfoRow } from './ProviderCard'
 const CATS = ['feed', 'supplements', 'supplies', 'medicine']
 function Products({ s, p, now }) {
   const items = s.inventory_items.filter((i) => i.provider_id === p.id), last = items.length ? Math.max(...items.map((i) => Date.parse(i.updated_at))) : 0
-  return <div className="card"><div className="flex" style={{ justifyContent: 'space-between' }}><h2 style={{ margin: 0 }}>{t.care.products}</h2>{last > 0 && <span className="cap">{t.care.updated(agoText((now - last) / 1000))}</span>}</div>
+  return <div className="card"><div className="flex" style={{ justifyContent: 'space-between' }}><h2 style={{ margin: 0 }}>{t.care.products}</h2>{last > 0 && <span className="cap">{upd((now - last) / 1000)}</span>}</div>
     {items.length === 0 ? <EmptyState icon="package" text={t.care.noProducts} /> : CATS.map((c) => { const list = items.filter((i) => i.category === c); return list.length > 0 && <section key={c}>
       <h3 className="prod-h"><Icon n={CATEGORY_ICON[c]} size={20} />{t.care.cat[c]}</h3>
       <ul className="list">{list.map((i) => <li className="li" key={i.id}><span className="ico-text"><Icon n={ITEM_ICON[i.icon] || CATEGORY_ICON[c]} size={20} /><span>{i.name}<br /><span className="cap">{t.care.unit(i.unit)}</span></span></span><StockChip state={stockOf(i)} /></li>)}</ul></section> })}
@@ -30,7 +30,7 @@ export default function ProviderDetail() {
     {tabs.length > 0 && <div className="tabs" role="tablist" aria-label={t.care.tabs} onKeyDown={key}>{tabs.map((k) => <button key={k} id={`tab-${k}`} role="tab" aria-selected={tab === k} aria-controls={`panel-${k}`} tabIndex={tab === k ? 0 : -1} className="tab-b" onClick={() => setSp({ tab: k }, { replace: true })}><Icon n={k === 'clinic' ? 'care' : 'store'} size={18} />{t.care.kind[k]}</button>)}</div>}
     <div role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`} className="stack">
       {tab === 'clinic' && <div className="cols2">
-        <div className="card"><h2>{t.care.vets}</h2><ul className="list">{vs.map((v) => <li className="li" key={v.id}><span className="ico-text"><Icon n="care" size={20} /><span><b>{v.name}</b><br /><span className="cap">{t.care.at(v.shop_name)} · {t.care.updated(agoText((now - Date.parse(v.updated_at)) / 1000))}</span></span></span><AvailChip state={v.availability} shop={v.shop_name} /></li>)}</ul>
+        <div className="card"><h2>{t.care.vets}</h2><ul className="list">{vs.map((v) => <li className="li" key={v.id}><span className="ico-text"><Icon n="care" size={20} /><span><b>{v.name}</b><br /><span className="cap">{t.care.at(v.shop_name)} · {upd((now - Date.parse(v.updated_at)) / 1000)}</span></span></span><AvailChip state={v.availability} shop={v.shop_name} /></li>)}</ul>
           {vs.every((v) => v.availability === 'unavailable') && <p className="cap" style={{ marginBottom: 0 }}>{t.care.noVet}</p>}</div>
         <div className="card"><InfoRow i="report" k={t.care.services} v={<ul className="plain-ul">{svc('clinic').map((x) => <li key={x.name}>{x.name}</li>)}</ul>} /><InfoRow i="clock" k={t.care.hours} v={p.hours} /><InfoRow i="pin" k={t.care.addr} v={p.address} /><InfoRow i="mail" k={t.care.email} v={p.email} /><InfoRow i="phone" k={t.care.phone} v={p.phone} /><p className="cap" style={{ margin: 0 }}>{t.care.emergency}</p></div></div>}
       {tab === 'store' && <>

@@ -81,3 +81,4 @@ const AI = { online_remote: 'video', onsite: 'pin', unavailable: 'userX' }, KI =
 export const AvailChip = ({ state, shop }) => <span className={`chip wrap avail ${state}`}><Icon n={AI[state]} size={16} />{state === 'onsite' ? t.care.avail.onsite(shop) : t.care.avail[state]}</span>
 export const KindChips = ({ kind }) => (kind === 'both' ? ['clinic', 'store'] : [kind]).map((k) => <span className="chip plain" key={k}><Icon n={KI[k]} size={16} />{t.care.kind[k]}</span>)
 export const StockChip = ({ state }) => <span className={`chip ${SC[state]}`}><Icon n={SI[state]} size={16} />{t.care.stock[state]}</span>
+export const SevChip = ({ sev }) => <span className={`chip sm ${sev === 'urgent' ? 'alert' : 'plain'}`}><Icon n={sev === 'urgent' ? 'alert' : 'clock'} size={14} />{t.report[sev]}</span>

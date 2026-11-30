@@ -26,7 +26,7 @@ export default function Shell({ role, onTools, children }) {
     </aside>
     <header className="top">
       <div className="topl"><div className="logobox phone-only"><Logo kind="mark" /></div><Avatar src={a.logo} name={a.org_name} size={40} /><b className="topname">{a.org_name}</b></div>
-      <div className="topr"><Clock />{role === 'farm' && <Bell role="farm" />}<AccountMenu account={a} onSignOut={actions.signOut} /></div>
+      <div className="topr"><Clock /><Bell role={role} /><AccountMenu account={a} onSignOut={actions.signOut} /></div>
     </header>
     <main><div className="page"><Gate>{children}</Gate></div></main>
     <GearButton className="gear-float" onClick={onTools} />

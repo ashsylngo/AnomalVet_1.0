@@ -6,12 +6,13 @@ import { landing } from '../../lib/roles'
 import { useNow, isNight } from '../../lib/time'
 import { cageView } from '../../lib/status'
 import { prepState } from '../../lib/report'
-import { Avatar, Drawer, Modal, StatusBadge, FreshBadge } from '../../components/ui'
+import { Avatar, Drawer, Modal, StatusBadge, FreshBadge, AvailChip } from '../../components/ui'
+import { vetsOf } from '../../lib/care'
 import pkg from '../../../package.json'
 
 // The gear panel: the only place demo wording is allowed. Sections follow PLAN.md Section 15 (scenarios built so far).
 export default function GearPanel({ onClose, onSplash }) {
-  const s = useStore(), now = useNow(), nav = useNavigate(), [id, setId] = useState('c2'), [ask, setAsk] = useState(false), a = me(s), farm = a && a.role === 'farm', c = s.cages.find((x) => x.id === id)
+  const s = useStore(), now = useNow(), nav = useNavigate(), [id, setId] = useState('c2'), [ask, setAsk] = useState(false), a = me(s), farm = a && a.role === 'farm', clinic = a && a.role === 'clinic', v1 = clinic ? vetsOf(s, a.provider_id)[0] : null, c = s.cages.find((x) => x.id === id)
   const B = ({ fn, children, p, off }) => <button className={`btn ${p ? 'primary' : ''}`} onClick={fn} disabled={off}>{children}</button>
   const has = (kind) => s.anomalies.some((x) => x.cage_id === id && x.kind === kind && x.status === 'open')
   const signIn = (acc) => { actions.signInAs(acc.id); nav(landing(acc.role)); onClose() }
@@ -43,6 +44,10 @@ export default function GearPanel({ onClose, onSplash }) {
         <p className="cap" style={{ margin: 'var(--space-3) 0 var(--space-1)' }}>{t.gear.silent}</p>
         <div className="flex"><B fn={() => actions.silent(id, 'stale')}>{t.gear.stale}</B><B fn={() => actions.silent(id, 'offline')}>{t.gear.offline}</B><B fn={() => actions.restore(id)}>{t.gear.restore}</B></div>
         <div className="flex" style={{ marginTop: 'var(--space-3)' }}><B fn={() => actions.camera(id, !c.camera_ok)}>{c.camera_ok ? t.gear.camLost : t.gear.camRestore}</B></div></>}
+      {clinic && <>
+        <div className="flex"><B p fn={() => actions.incomingReport()}>{t.gear.incoming}</B></div>
+        {v1 && <><p className="cap" style={{ margin: 'var(--space-3) 0 var(--space-1)' }}>{v1.name}</p>
+          <div className="flex"><AvailChip state={v1.availability} shop={v1.shop_name} /><B fn={() => actions.cycleVet()}>{t.gear.vetAvail}</B></div></>}</>}
       <div className="flex" style={{ marginTop: 'var(--space-3)' }}><B fn={() => { actions.signOut(); onClose(); onSplash() }}>{t.gear.splash}</B></div></section>
     <section className="gsec"><h3>{t.gear.states}</h3>
       <div className="field"><label htmlFor="dl">{t.gear.delay}: {s.ui.delay}</label><input id="dl" type="range" min="0" max="5" value={s.ui.delay} onChange={(e) => setUi({ delay: +e.target.value })} /></div>

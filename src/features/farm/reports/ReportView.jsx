@@ -26,6 +26,6 @@ export default function ReportView({ v, s }) {
           <div className="anom-body"><b>{k.label}</b><span>{compose(line, { CAGE: a.cage, WHEN: fmtDT(at), PIG: a.pig ? ` ${t.anom.pig} ${a.pig}.` : '', CONF: a.confidence_pct })}</span>{a.note && <span>{a.note}</span>}</div></li> })}</ul>
       <p className="cap flag">{t.flag}</p></div>}
     <div className="rv-sec"><b className="rv-h">{t.report.attach}</b>
-      {v.attachments.length === 0 ? <p className="rv-msg">{t.report.none}</p> : <ul className="plain-ul">{v.attachments.map((f, i) => <li key={i}>{f.name} <span className="cap">({fmtSize(f.size)})</span></li>)}</ul>}</div>
+      {v.attachments.length === 0 ? <p className="rv-msg">{t.report.none}</p> : <ul className="plain-ul">{v.attachments.map((f, i) => <li key={i}><span className="ico-text"><Icon n={/^image\//.test(f.type) ? 'image' : 'file'} size={16} />{f.name} <span className="cap">({fmtSize(f.size)})</span></span></li>)}</ul>}</div>
   </div>
 }

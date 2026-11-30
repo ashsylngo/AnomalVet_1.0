@@ -10,6 +10,10 @@ import Cages from '../features/farm/cages/Cages'
 import Reports from '../features/farm/reports/Reports'
 import Care from '../features/farm/care/Care'
 import ProviderDetail from '../features/farm/care/ProviderDetail'
+import Clients from '../features/clinic/Clients'
+import Inventory from '../features/clinic/Inventory'
+import Inbox from '../features/clinic/Inbox'
+import VetProfile from '../features/clinic/VetProfile'
 import TempPhase from '../features/clinic/TempPhase'
 import GearPanel from '../features/demo/GearPanel'
 
@@ -35,7 +39,8 @@ export default function App() {
       </Route>
       <Route path="clinic" element={<Guard role="clinic" onTools={openTools} />}>
         <Route index element={<Navigate to="/clinic/reports" replace />} />
-        {['clients', 'inventory', 'reports', 'profile', 'chat'].map((p) => <Route key={p} path={p} element={<TempPhase tab={p} />} />)}
+        <Route path="clients" element={<Clients />} /><Route path="inventory" element={<Inventory />} /><Route path="reports" element={<Inbox />} /><Route path="profile" element={<VetProfile />} />
+        <Route path="chat" element={<TempPhase tab="chat" />} />{/* TEMP-PHASE: Chat is built in Phase 5 */}
         <Route path="*" element={<Navigate to="/clinic/reports" replace />} />
       </Route>
       <Route path="*" element={<Landing />} />

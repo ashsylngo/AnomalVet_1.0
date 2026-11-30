@@ -10,9 +10,9 @@ import ReportView, { viewOf } from './ReportView'
 const SIC = { queued: 'clock', sent: 'send', delivered: 'check' }
 // Sent reports: time, subject, severity, recipients with their status, attachment count. A row opens the full report.
 export function SentReports({ onOpen }) {
-  const s = useStore()
+  const s = useStore(), mine = s.reports.filter((r) => r.farm_id === s.farm.id) // reports from other client farms belong to the clinic inbox
   return <div className="card"><h2>{t.report.sentList}</h2>
-    {s.reports.length === 0 ? <EmptyState icon="report" text={t.report.empty} /> : <ul className="list">{s.reports.map((r) => { const rows = s.report_recipients.filter((x) => x.report_id === r.id)
+    {mine.length === 0 ? <EmptyState icon="report" text={t.report.empty} /> : <ul className="list">{mine.map((r) => { const rows = s.report_recipients.filter((x) => x.report_id === r.id)
       return <li key={r.id}><button className="btn li rowbtn sent" onClick={() => onOpen(r.id)} aria-label={t.report.view(subjectOf(r))}>
         <span className="srow"><b>{subjectOf(r)}</b><span className="cap">{fmtDT(Date.parse(r.created_at))}{r.attachments.length > 0 ? ` · ${t.report.files(r.attachments.length)}` : ''}</span>
           <span className="chips">{rows.map((x) => { const p = s.providers.find((q) => q.id === x.provider_id); return p && <span className="chip sm plain" key={x.id}><Icon n={SIC[x.status]} size={14} />{p.name}: {t.report[x.status]}</span> })}</span></span>
