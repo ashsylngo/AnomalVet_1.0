@@ -88,7 +88,7 @@ This is a monitoring and decision-support prototype. Cage status and anomaly fla
 
 ## Project facts
 
-- App name: **AnomalVet**. Farm account: **Juan Dela Cruz, "Riverbend Piggery"**. Clinic account: **"Greenleaf Agrivet & Vet Clinic"**. All names are invented (`PLAN.md` Section 14). No real farm, owner, place, clinic, store or veterinarian appears anywhere in the repo.
+- App name: **AnomalVet**. Farm account: **Juan Dela Cruz, "Myrna Saylongo Piggery"**. Clinic account: **"Rosario Veterinary Clinic"**. The farm and clinic names were given by the client (2026-11-30); every other name is invented (`PLAN.md` Section 14). No other real farm, owner, place, clinic, store or veterinarian appears anywhere in the repo.
 - Platform: responsive in three tiers. **Phone** below 768 px (bottom tab bar). **Tablet** 768 to 1023 px (icon rail). **Laptop** 1024 px and up (full sidebar). Checked at 360, 390, 430, 768, 820, 1024, 1366, 1920 px.
 - **Two accounts only** (one Pig Farm, one Clinic). A **sign-in screen** follows the splash, and the **gear** signs either account in with one tap. It is not real authentication.
 - GitHub Pages deploy from GitHub Actions. The Vite `base` comes from the repo name through the workflow, so the repo name is not hard-coded.
