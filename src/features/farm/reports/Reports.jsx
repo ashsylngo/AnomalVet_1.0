@@ -6,9 +6,9 @@ import Composer from './Composer'
 import { SentReports, ReportDetail } from './SentReports'
 
 // Reports: New report opens the composer, below it the Sent reports list. A row opens the full report with its delivery status.
-// The composer opens prefilled when a screen navigates here with router state { compose } (Prepare report, Send report).
+// The composer opens prefilled when a screen navigates here with router state { compose } (Prepare report, Send report). State { view } reopens a sent report (Back from its chat).
 export default function Reports() {
-  const loc = useLocation(), open = () => (loc.state && loc.state.compose ? { m: 'compose', pre: loc.state.compose, k: loc.key } : { m: 'list' })
+  const loc = useLocation(), open = () => (loc.state && loc.state.compose ? { m: 'compose', pre: loc.state.compose, k: loc.key } : loc.state && loc.state.view ? { m: 'view', id: loc.state.view } : { m: 'list' })
   const [mode, setMode] = useState(open), [seen, setSeen] = useState(loc.key)
   if (seen !== loc.key) { setSeen(loc.key); setMode(open()) } // a new visit (tab tap, Prepare report, Send report) starts from its own state
   if (mode.m === 'compose') return <Composer key={mode.k} pre={mode.pre} onSent={(id) => setMode({ m: 'view', id, fresh: true })} onCancel={() => setMode({ m: 'list' })} />

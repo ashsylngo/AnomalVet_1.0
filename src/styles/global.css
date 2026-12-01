@@ -194,3 +194,24 @@ input[type=number],input[type=tel]{min-height:var(--tap);border:1px solid var(--
 .md{grid-template-columns:minmax(0,1fr)}.md.has-sel .md-list{display:none}.md:not(.has-sel) .md-detail{display:none}
 .avail-seg{grid-template-columns:minmax(0,1fr)}.avail-seg .seg-b+.seg-b{border-left:0;border-top:1px solid var(--pink-300)}
 }
+/* Phase 5: Chat (both accounts) */
+.chat{display:flex;flex-direction:column;gap:var(--space-3);height:clamp(420px,calc(100dvh - 210px),780px);min-width:0;padding:var(--space-4)}
+.chat-head{display:flex;gap:var(--space-3);align-items:center;min-width:0}
+.chat-head>div{min-width:0}.chat-head h1,.chat-head h2{margin:0 0 var(--space-1);font-size:var(--fs-20);overflow-wrap:anywhere}
+.msgs{list-style:none;margin:0;padding:var(--space-3);flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:var(--space-2);background:var(--pink-50);border-radius:var(--radius-sm)}
+.msgs-empty{margin:auto}
+.msg{max-width:min(520px,85%);padding:var(--space-2) var(--space-3);border-radius:var(--radius-sm);display:flex;flex-direction:column;gap:2px;min-width:0}
+.msg.theirs{align-self:flex-start;background:#fff;border:1px solid var(--line)}
+.msg.mine{align-self:flex-end;background:var(--pink-100);border:1px solid var(--pink-300)}
+.msg p{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+.msg .who{font-size:var(--fs-12);font-weight:var(--fw-b);color:var(--ink-soft)}.msg .cap{align-self:flex-end}
+.msg-sep{align-self:center;font-size:var(--fs-12);color:var(--ink-soft);background:#fff;border:1px solid var(--line);border-radius:999px;padding:2px 10px}
+.msg-new{align-self:stretch;display:flex;align-items:center;gap:var(--space-2);font-size:var(--fs-12);font-weight:var(--fw-b);color:var(--pink-700)}
+.msg-new::before,.msg-new::after{content:"";flex:1;height:1px;background:var(--pink-300)}.msg-new::before{flex:none;width:var(--space-4)}
+.chat-form{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:var(--space-2) var(--space-3);align-items:end}
+.chat-form textarea{resize:none;grid-column:1}.chat-form .count{grid-column:1/-1}
+.cap.prev{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media (max-width:767px){.chat{height:clamp(380px,calc(100dvh - 290px),720px)}.msg{max-width:92%}}
+.srow .chip{align-self:flex-start}
+/* A long farm or clinic name wraps onto up to three lines in the phone header instead of being cut */
+@media (max-width:767px){.topname{white-space:normal;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;line-height:1.2;font-size:var(--fs-14)}}

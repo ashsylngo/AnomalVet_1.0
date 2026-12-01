@@ -14,7 +14,8 @@ import Clients from '../features/clinic/Clients'
 import Inventory from '../features/clinic/Inventory'
 import Inbox from '../features/clinic/Inbox'
 import VetProfile from '../features/clinic/VetProfile'
-import TempPhase from '../features/clinic/TempPhase'
+import ChatList from '../features/chat/ChatList'
+import FarmChat from '../features/chat/FarmChat'
 import GearPanel from '../features/demo/GearPanel'
 
 // Demo guard, not security: signed out goes to sign-in, and a Farm user cannot open Clinic routes and the reverse.
@@ -34,13 +35,13 @@ export default function App() {
       <Route path="/signin" element={<SignIn onTools={splash ? null : openTools} />} />
       <Route path="farm" element={<Guard role="farm" onTools={openTools} />}>
         <Route index element={<Navigate to="/farm/home" replace />} />
-        <Route path="home" element={<Home />} /><Route path="cages" element={<Cages />} /><Route path="reports" element={<Reports />} /><Route path="care" element={<Care />} /><Route path="care/:providerId" element={<ProviderDetail />} />
+        <Route path="home" element={<Home />} /><Route path="cages" element={<Cages />} /><Route path="reports" element={<Reports />} /><Route path="care" element={<Care />} /><Route path="care/:providerId" element={<ProviderDetail />} /><Route path="chat" element={<FarmChat />} />
         <Route path="*" element={<Navigate to="/farm/home" replace />} />
       </Route>
       <Route path="clinic" element={<Guard role="clinic" onTools={openTools} />}>
         <Route index element={<Navigate to="/clinic/reports" replace />} />
         <Route path="clients" element={<Clients />} /><Route path="inventory" element={<Inventory />} /><Route path="reports" element={<Inbox />} /><Route path="profile" element={<VetProfile />} />
-        <Route path="chat" element={<TempPhase tab="chat" />} />{/* TEMP-PHASE: Chat is built in Phase 5 */}
+        <Route path="chat" element={<ChatList />} />
         <Route path="*" element={<Navigate to="/clinic/reports" replace />} />
       </Route>
       <Route path="*" element={<Landing />} />

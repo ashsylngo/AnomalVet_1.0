@@ -3,6 +3,7 @@ import { t } from '../../../strings/en'
 import { useStore } from '../../../lib/data'
 import { useNow } from '../../../lib/time'
 import { provOf, hasKind, vetsOf, stockOf, upd } from '../../../lib/care'
+import { convOf, unreadIn } from '../../../lib/chat'
 import { Icon, CATEGORY_ICON, ITEM_ICON } from '../../../components/icons'
 import { Avatar, AvailChip, KindChips, StockChip, EmptyState } from '../../../components/ui'
 import { InfoRow } from './ProviderCard'
@@ -20,13 +21,14 @@ function Products({ s, p, now }) {
 export default function ProviderDetail() {
   const { providerId } = useParams(), [sp, setSp] = useSearchParams(), s = useStore(), now = useNow(), nav = useNavigate(), p = provOf(s, providerId)
   if (!p) return <Navigate to="/farm/care" replace />
-  const tabs = ['clinic', 'store'].filter((k) => hasKind(p, k)), tab = tabs.includes(sp.get('tab')) ? sp.get('tab') : tabs[0], vs = vetsOf(s, p.id)
+  const tabs = ['clinic', 'store'].filter((k) => hasKind(p, k)), tab = tabs.includes(sp.get('tab')) ? sp.get('tab') : tabs[0], vs = vetsOf(s, p.id), cv = convOf(s, s.farm.id, p.id), un = cv ? unreadIn(s, cv, 'farm') : 0
   const key = (e) => { if (tabs.length < 2 || !['ArrowLeft', 'ArrowRight'].includes(e.key)) return; const n = tabs[(tabs.indexOf(tab) + 1) % tabs.length]; setSp({ tab: n }, { replace: true }); setTimeout(() => document.getElementById(`tab-${n}`)?.focus(), 0) }
   const svc = (k) => p.services.filter((x) => x.kind === k)
   return <>
     <div><Link className="btn" to="/farm/care"><Icon n="arrowLeft" size={18} />{t.care.back}</Link></div>
     <div className="card dhead"><div className="pc-head"><Avatar src={p.logo} name={p.name} size={64} /><div><h1>{p.name}</h1><div className="chips" style={{ marginTop: 'var(--space-2)' }}><KindChips kind={p.kind} /></div></div></div>
-      <button className="btn primary" onClick={() => nav('/farm/reports', { state: { compose: { to: [p.id] } } })}><Icon n="send" size={18} />{t.care.sendReport}</button></div>
+      <div className="flex"><button className="btn" onClick={() => nav(`/farm/chat?with=${p.id}`)} aria-label={t.chat.messageAria(p.name)}><Icon n="chat" size={18} />{t.chat.messageBtn}{un > 0 && <span className="chip sm new">{t.chat.unreadMsg(un)}</span>}</button>
+        <button className="btn primary" onClick={() => nav('/farm/reports', { state: { compose: { to: [p.id] } } })}><Icon n="send" size={18} />{t.care.sendReport}</button></div></div>
     {tabs.length > 0 && <div className="tabs" role="tablist" aria-label={t.care.tabs} onKeyDown={key}>{tabs.map((k) => <button key={k} id={`tab-${k}`} role="tab" aria-selected={tab === k} aria-controls={`panel-${k}`} tabIndex={tab === k ? 0 : -1} className="tab-b" onClick={() => setSp({ tab: k }, { replace: true })}><Icon n={k === 'clinic' ? 'care' : 'store'} size={18} />{t.care.kind[k]}</button>)}</div>}
     <div role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`} className="stack">
       {tab === 'clinic' && <div className="cols2">

@@ -41,11 +41,13 @@ export default function GearPanel({ onClose, onSplash }) {
         </div>
         <p className="cap" style={{ margin: 'var(--space-3) 0 var(--space-1)' }}>{t.gear.feeding}</p>
         <div className="flex"><B fn={() => actions.feedNow()}>{t.gear.feedNow}</B></div>
+        <p className="cap" style={{ margin: 'var(--space-3) 0 var(--space-1)' }}>{t.gear.chat}</p>
+        <div className="flex"><B fn={() => actions.incomingChat('farm')}>{t.gear.chatIn}</B></div>
         <p className="cap" style={{ margin: 'var(--space-3) 0 var(--space-1)' }}>{t.gear.silent}</p>
         <div className="flex"><B fn={() => actions.silent(id, 'stale')}>{t.gear.stale}</B><B fn={() => actions.silent(id, 'offline')}>{t.gear.offline}</B><B fn={() => actions.restore(id)}>{t.gear.restore}</B></div>
         <div className="flex" style={{ marginTop: 'var(--space-3)' }}><B fn={() => actions.camera(id, !c.camera_ok)}>{c.camera_ok ? t.gear.camLost : t.gear.camRestore}</B></div></>}
       {clinic && <>
-        <div className="flex"><B p fn={() => actions.incomingReport()}>{t.gear.incoming}</B></div>
+        <div className="flex"><B p fn={() => actions.incomingReport()}>{t.gear.incoming}</B><B fn={() => actions.incomingChat('provider')}>{t.gear.chatIn}</B></div>
         {v1 && <><p className="cap" style={{ margin: 'var(--space-3) 0 var(--space-1)' }}>{v1.name}</p>
           <div className="flex"><AvailChip state={v1.availability} shop={v1.shop_name} /><B fn={() => actions.cycleVet()}>{t.gear.vetAvail}</B></div></>}</>}
       <div className="flex" style={{ marginTop: 'var(--space-3)' }}><B fn={() => { actions.signOut(); onClose(); onSplash() }}>{t.gear.splash}</B></div></section>

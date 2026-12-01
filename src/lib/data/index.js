@@ -5,6 +5,8 @@ import { MIN, HR, DAY, SLOTS, iso, hm, dayStart, advance, sortSessions, snapshot
 import { reportItem, subjectOf } from '../report'
 import { cageView, coughLastHour } from '../status'
 import { clinicSeed, makeIncoming } from './clinicSeed'
+import { chatSeed } from './chatSeed'
+import { makeChat } from './chatActions'
 
 const KEY = 'anomalvet.demo.v2', OLD_KEY = 'anomalvet.demo.v1', BUCKET = 10 * MIN
 const prng = (a) => () => { a |= 0; a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296 }
@@ -56,15 +58,15 @@ export function build(now, sched) {
     A('a5', 'c2', 9, 'wound', 83, 96 * HR, 'resolved', 'Visible mark on the skin noted.', 'anomaly-wound.jpg'),
     A('a6', 'c3', 5, 'bruise', 61, 144 * HR, 'resolved', 'Violet marks noted.', 'anomaly-bruise.jpg'),
   ]
-  const farm = { id: 'f1', name: 'Riverbend Piggery', raiser_name: 'Juan Dela Cruz' }
+  const farm = { id: 'f1', name: 'Myrna Saylongo Piggery', raiser_name: 'Juan Dela Cruz' }
   // Two accounts only. Emails are shown in the gear. The sign-in form accepts either email with any non-empty password.
   const accounts = [
-    { id: 'acc-farm', role: 'farm', email: 'raiser@riverbend.example', display_name: 'Juan Dela Cruz', menu_name: 'Juan Dela Cruz', org_name: 'Riverbend Piggery', farm_id: 'f1', logo: 'farm-riverbend.svg' },
-    { id: 'acc-clinic', role: 'clinic', email: 'clinic@greenleaf.example', display_name: 'Greenleaf Agrivet & Vet Clinic', menu_name: 'Clinic account', org_name: 'Greenleaf Agrivet & Vet Clinic', provider_id: 'p1', logo: 'p1-greenleaf.svg' },
+    { id: 'acc-farm', role: 'farm', email: 'raiser@saylongo.example', display_name: 'Juan Dela Cruz', menu_name: 'Juan Dela Cruz', org_name: 'Myrna Saylongo Piggery', farm_id: 'f1', logo: 'farm-riverbend.svg' },
+    { id: 'acc-clinic', role: 'clinic', email: 'clinic@rosario.example', display_name: 'Rosario Veterinary Clinic', menu_name: 'Clinic account', org_name: 'Rosario Veterinary Clinic', provider_id: 'p1', logo: 'p1-greenleaf.svg' },
   ]
   const MINS = (n) => iso(now - n * MIN)
   const providers = [
-    { id: 'p1', name: 'Greenleaf Agrivet & Vet Clinic', kind: 'both', hours: 'Mon to Sat, 8:00 AM to 5:00 PM', address: '12 Orchid Street, Barangay Riverside, Riverside City', services: [['Farm animal check-ups', 'clinic'], ['Herd health visits', 'clinic'], ['Consultation by message', 'clinic'], ['Feed and supply counter', 'store'], ['Gloves, disinfectant and farm supplies', 'store']], email: 'hello@greenleaf.example', phone: '0900 000 0000', logo: 'p1-greenleaf.svg', is_placeholder: true },
+    { id: 'p1', name: 'Rosario Veterinary Clinic', kind: 'both', hours: 'Mon to Sat, 8:00 AM to 5:00 PM', address: '12 Orchid Street, Barangay Riverside, Riverside City', services: [['Farm animal check-ups', 'clinic'], ['Herd health visits', 'clinic'], ['Consultation by message', 'clinic'], ['Feed and supply counter', 'store'], ['Gloves, disinfectant and farm supplies', 'store']], email: 'hello@rosario.example', phone: '0900 000 0000', logo: 'p1-greenleaf.svg', is_placeholder: true },
     { id: 'p2', name: 'Northfield Veterinary Clinic', kind: 'clinic', hours: 'Mon to Fri, 8:00 AM to 5:00 PM. Sat, 8:00 AM to 12:00 PM', address: '27 Maple Row, Barangay Northfield, Riverside City', services: [['Farm animal check-ups', 'clinic'], ['Herd health visits', 'clinic'], ['On-farm visits by appointment', 'clinic'], ['Consultation by message', 'clinic']], email: 'hello@northfieldvet.example', phone: '0900 000 0002', logo: 'p2-northfield.svg', is_placeholder: true },
     { id: 'p3', name: 'Harvest Feed & Supply', kind: 'store', hours: 'Mon to Sat, 7:00 AM to 6:00 PM', address: '48 Harvest Lane, Barangay Lakeview, Riverside City', services: [['Starter and grower feed', 'store'], ['Vitamin and mineral supplements', 'store'], ['Gloves and disinfectant', 'store'], ['Feeders, drinkers and farm supplies', 'store']], email: 'hello@harvestfeed.example', phone: '0900 000 0001', logo: 'p3-harvest.svg', is_placeholder: true },
   ].map((p) => ({ ...p, services: p.services.map(([name, kind]) => ({ name, kind })) }))
@@ -92,6 +94,7 @@ export function build(now, sched) {
   ].sort((a, b) => b.created_at.localeCompare(a.created_at))
   const reports = raw.map(({ to, ...r }) => r)
   const report_recipients = raw.flatMap((r) => r.to.map((pid) => ({ id: `${r.id}-${pid}`, report_id: r.id, provider_id: pid, status: 'delivered', updated_at: iso(Date.parse(r.created_at) + 4000) })))
+  const ch = chatSeed({ now, HR, iso }) // conversations, messages and scripted replies
   const cs = clinicSeed({ now, HR, MIN, iso }) // client farms, past reports from the other two client farms, clinic notifications
   reports.push(...cs.reports); reports.sort((a, b) => b.created_at.localeCompare(a.created_at)); report_recipients.push(...cs.recipients)
   // Daily summaries: 29 earlier days per cage (today's average is taken from the last 24 hours of readings). Small dips match the earlier detections.
@@ -105,19 +108,21 @@ export function build(now, sched) {
   } })
   const notifications = [['n1', 'afternoon', 40], ['n2', 'morning', 36]].map(([id, sl, m]) => ({ id, role: 'farm', kind: 'feeding_done', text: t.notif.feedDone(t.feedLog.slot[sl], 3), created_at: iso(today - DAY + hm(feeding_schedule[sl + '_time']) + m * MIN), read: true })).concat(cs.notifications)
   return {
-    accounts, session: null, farm, settings, cages, pigs, camera_readings, feeding_schedule, feeding_sessions, daily_summaries, plan: open, fired, missed, stash: {}, notifications, anomaly_catalog: CATALOG.map(([id, label, description]) => ({ id, label, description })), anomalies, reports, report_recipients, report_templates: TEMPLATES, providers, vets, inventory_items, clients: cs.clients,
-    scen: {}, inc: 0, ui: { delay: 0, error: false },
+    accounts, session: null, farm, settings, cages, pigs, camera_readings, feeding_schedule, feeding_sessions, daily_summaries, plan: open, fired, missed, stash: {}, notifications, anomaly_catalog: CATALOG.map(([id, label, description]) => ({ id, label, description })), anomalies, reports, report_recipients, report_templates: TEMPLATES, providers, vets, inventory_items, clients: cs.clients, conversations: ch.conversations, messages: ch.messages, scripted_replies: ch.replies,
+    seed: `${farm.name}|${providers[0].name}`, scen: {}, inc: 0, cinc: { farm: 0, provider: 0 }, ui: { delay: 0, error: false },
   }
 }
 
 let S
 const subs = new Set()
 const load = () => { try { return JSON.parse(localStorage.getItem(KEY)) } catch { return null } }
-const save = () => { try { localStorage.setItem(KEY, JSON.stringify({ session: S.session, reports: S.reports, anomalies: S.anomalies, feeding_schedule: S.feeding_schedule, notifications: S.notifications, report_recipients: S.report_recipients, inventory_items: S.inventory_items, vets: S.vets, providers: S.providers })) } catch { /* storage blocked: keep running */ } }
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify({ session: S.session, reports: S.reports, anomalies: S.anomalies, feeding_schedule: S.feeding_schedule, notifications: S.notifications, report_recipients: S.report_recipients, inventory_items: S.inventory_items, vets: S.vets, providers: S.providers, conversations: S.conversations, messages: S.messages, seed: S.seed })) } catch { /* storage blocked: keep running */ } }
 function init() {
   try { localStorage.removeItem(OLD_KEY) } catch { /* ignore */ }
-  const p = load(), ok = (x) => typeof x === 'string' && /^\d\d:\d\d$/.test(x), fs = p && p.feeding_schedule
+  let p = load()
+  const ok = (x) => typeof x === 'string' && /^\d\d:\d\d$/.test(x), fs = p && p.feeding_schedule
   S = build(Date.now(), fs && ok(fs.morning_time) && ok(fs.afternoon_time) ? fs : null)
+  if (p && p.seed !== S.seed) { p = null; S = build(Date.now(), null) } // a save made under other demo names (farm and clinic) is dropped, so no old name lingers
   if (p && Array.isArray(p.anomalies)) S.anomalies = p.anomalies.filter((a) => !(a.auto && a.status === 'open')) // detections made by a scenario do not outlive the page
   // Reports saved by an earlier phase have the old shape and are dropped. A delivery that was still in flight when the page closed is completed.
   if (p && Array.isArray(p.reports) && Array.isArray(p.report_recipients) && p.reports.every((r) => r && r.subject_type && Array.isArray(r.anomalies))) {
@@ -131,6 +136,8 @@ function init() {
   if (p && Array.isArray(p.inventory_items) && p.inventory_items.every((i) => i && i.id && i.provider_id && typeof i.name === 'string' && Number.isInteger(i.quantity))) S.inventory_items = p.inventory_items
   if (p && Array.isArray(p.vets) && p.vets.every((v) => v && v.id && ['online_remote', 'onsite', 'unavailable'].includes(v.availability))) S.vets = p.vets
   if (p && Array.isArray(p.providers) && p.providers.length === S.providers.length && p.providers.every((x) => x && x.id && typeof x.name === 'string' && Array.isArray(x.services))) S.providers = p.providers
+  // Chat: saved conversations and messages (checked for shape before use). An older save has none and keeps the seeds.
+  if (p && Array.isArray(p.conversations) && Array.isArray(p.messages) && p.conversations.every((c) => c && c.id && c.farm_id && c.provider_id && c.seen_by_farm && c.seen_by_provider) && p.messages.every((m) => m && m.sent_at && typeof m.text === 'string' && ['farm', 'provider'].includes(m.sender) && p.conversations.some((c) => c.id === m.conversation_id))) { S.conversations = p.conversations; S.messages = p.messages }
   syncShop()
 }
 // The Clinic account carries its shop's name, and each veterinarian carries the shop name too.
@@ -146,7 +153,7 @@ init()
 let nid = 0, uid = 100
 const cg = (id) => S.cages.find((c) => c.id === id)
 const lbl = (k) => S.anomaly_catalog.find((x) => x.id === k).label
-const notify = (kind, text, role = 'farm') => { S.notifications.unshift({ id: `n${Date.now()}-${++nid}`, role, kind, text, created_at: iso(Date.now()), read: false }); if (S.notifications.filter((n) => n.role === role).length > 50) S.notifications.splice(S.notifications.findLastIndex((n) => n.role === role), 1) }
+const notify = (kind, text, role = 'farm', conv) => { S.notifications.unshift({ id: `n${Date.now()}-${++nid}`, role, kind, text, created_at: iso(Date.now()), read: false, ...(conv ? { conv } : {}) }); if (S.notifications.filter((n) => n.role === role).length > 50) S.notifications.splice(S.notifications.findLastIndex((n) => n.role === role), 1) }
 // A detection made by the simulated camera. One open detection of a kind per cage; a notification goes to the raiser.
 function raise(cageId, kind, conf, note, snap, pigN) {
   if (S.anomalies.some((a) => a.cage_id === cageId && a.kind === kind && a.status === 'open')) return false
@@ -207,6 +214,8 @@ function tick() {
   emit()
 }
 setInterval(tick, 5000)
+const chat = makeChat({ get: () => S, emit, notify, rnd })
+chat.resume()
 
 export { slotStatus, hubSeries } from './feeding'
 export const subscribe = (f) => { subs.add(f); return () => subs.delete(f) }
@@ -217,6 +226,7 @@ export const splashSeen = () => { try { return sessionStorage.getItem('anomalvet
 export const markSplash = () => { try { sessionStorage.setItem('anomalvet.splash', '1') } catch { /* ignore */ } }
 export const setUi = (u) => { S.ui = { ...S.ui, ...u }; emit() }
 export const actions = {
+  ...chat,
   signIn(email, password) { const a = S.accounts.find((x) => x.email === String(email).trim().toLowerCase()); if (!a || !String(password).length) return null; S.session = a.id; emit(); return a },
   signInAs(id) { S.session = id; emit() },
   signOut() { S.session = null; emit() },

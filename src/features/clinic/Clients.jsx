@@ -5,6 +5,7 @@ import { useStore, me } from '../../lib/data'
 import { useNow, fmtDT, agoText } from '../../lib/time'
 import { subjectOf } from '../../lib/report'
 import { inboxOf, clientStats } from '../../lib/clinic'
+import { convOf, unreadIn } from '../../lib/chat'
 import { Icon } from '../../components/icons'
 import { Avatar, Drawer, EmptyState, SevChip } from '../../components/ui'
 import { InfoRow } from '../farm/care/ProviderCard'
@@ -18,10 +19,11 @@ const Facts = ({ c, st, now }) => <>
 
 // Client detail: the farm's report history with this shop. A row opens that report in the inbox.
 function ClientDrawer({ c, st, now, onClose }) {
-  const nav = useNavigate()
+  const nav = useNavigate(), s = useStore(), cv = convOf(s, c.farm_id, c.provider_id), un = cv ? unreadIn(s, cv, 'provider') : 0
   return <Drawer title={c.name} onClose={onClose}>
     <div className="pc-head" style={{ marginBottom: 'var(--space-4)' }}><Avatar src={c.logo} name={c.name} size={64} /><div><h3>{c.name}</h3><span className="cap">{t.clients.cages(c.cages)}</span></div></div>
     <Facts c={c} st={st} now={now} /><InfoRow i="mail" k={t.clients.email} v={c.email} />
+    <button className="btn primary" onClick={() => nav(`/clinic/chat?with=${c.farm_id}`)}><Icon n="chat" size={18} />{t.chat.openChat}{un > 0 && <span className="chip sm new">{t.chat.unreadMsg(un)}</span>}</button>
     <h3 className="sec-h">{t.clients.history}</h3>
     {st.reports.length === 0 ? <EmptyState icon="report" text={t.clients.historyEmpty} /> : <ul className="list">{st.reports.map((r) => <li key={r.id}>
       <button className="btn li rowbtn sent" onClick={() => nav(`/clinic/reports?r=${r.id}`)} aria-label={t.clients.openReport(subjectOf(r))}>

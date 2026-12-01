@@ -1,6 +1,6 @@
 import { t } from '../../strings/en'
 
-// Clinic-side seeds (Phase 4): the client farms of Greenleaf, past reports from the two other client farms,
+// Clinic-side seeds (Phase 4): the client farms of Rosario, past reports from the two other client farms,
 // the wording of reports that arrive through the Incoming report scenario, and the clinic's notifications.
 // All names are invented. Report wording describes what the farm saw and asks a question. It never names a disease, treatment or dosage.
 const FARMS = { f2: 'Ramon Cabrera, Sunridge Farm', f3: 'Lita Mendoza, Lakeshore Hog Farm' }
@@ -10,7 +10,7 @@ const mk = (id, created, fid, st, stext, sev, body, cage, anoms, attachments, re
 
 export function clinicSeed({ now, HR, MIN, iso }) {
   const clients = [
-    { id: 'cl1', provider_id: 'p1', name: 'Riverbend Piggery', contact: 'Juan Dela Cruz', email: 'hello@riverbend.example', phone: '0900 000 0010', farm_id: 'f1', logo: 'farm-riverbend.svg', cages: 3 },
+    { id: 'cl1', provider_id: 'p1', name: 'Myrna Saylongo Piggery', contact: 'Juan Dela Cruz', email: 'hello@saylongo.example', phone: '0900 000 0010', farm_id: 'f1', logo: 'farm-riverbend.svg', cages: 3 },
     { id: 'cl2', provider_id: 'p1', name: 'Sunridge Farm', contact: 'Ramon Cabrera', email: 'hello@sunridge.example', phone: '0900 000 0011', farm_id: 'f2', logo: 'farm-sunridge.svg', cages: 4 },
     { id: 'cl3', provider_id: 'p1', name: 'Lakeshore Hog Farm', contact: 'Lita Mendoza', email: 'hello@lakeshore.example', phone: '0900 000 0012', farm_id: 'f3', logo: 'farm-lakeshore.svg', cages: 2 },
   ]
@@ -22,8 +22,8 @@ export function clinicSeed({ now, HR, MIN, iso }) {
   ]
   const recipients = reports.map((r) => ({ id: `${r.id}-p1`, report_id: r.id, provider_id: 'p1', status: 'delivered', updated_at: iso(Date.parse(r.created_at) + 4000) }))
   const notifications = [
-    { id: 'nc1', role: 'clinic', kind: 'report_in', text: t.notif.reportIn('Group huddled in cage C3', 'Riverbend Piggery'), created_at: at(120), read: true },
-    { id: 'nc2', role: 'clinic', kind: 'avail', text: t.notif.availSet('Dr. Marco Villanueva', t.care.avail.onsite('Greenleaf Agrivet & Vet Clinic')), created_at: iso(now - 125 * MIN), read: true },
+    { id: 'nc1', role: 'clinic', kind: 'report_in', text: t.notif.reportIn('Group huddled in cage C3', 'Myrna Saylongo Piggery'), created_at: at(120), read: true },
+    { id: 'nc2', role: 'clinic', kind: 'avail', text: t.notif.availSet('Dr. Marco Villanueva', t.care.avail.onsite('Rosario Veterinary Clinic')), created_at: iso(now - 125 * MIN), read: true },
   ]
   return { clients, reports, recipients, notifications }
 }
